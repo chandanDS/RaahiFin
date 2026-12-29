@@ -20,8 +20,8 @@ st.set_page_config(page_title="RaahiFin | Trip expenses & transport finance",pag
 # Keep the visual system separate from the transaction and intelligence modules.
 st.markdown("<style>"+Path(__file__).with_name("ui.css").read_text(encoding="utf-8")+"</style>",unsafe_allow_html=True)
 
-TEAL="#087f78"; NAVY="#193c59"; BLUE="#4d82bd"; GOLD="#d49b43"; RED="#c84b5b"; GRAY="#9aafc0"
-PALETTE=[TEAL,BLUE,GOLD,NAVY,"#9179ba",GRAY,RED]
+TEAL="#08796f"; NAVY="#274651"; BLUE="#326594"; GOLD="#be872e"; RED="#bd4654"; GRAY="#8b9fa5"
+PALETTE=[TEAL,BLUE,GOLD,NAVY,"#8067a2",GRAY,RED]
 def money(x):
     x=float(x)
     if abs(x)>=1e7:return f"₹{x/1e7:,.2f} Cr"
@@ -36,9 +36,9 @@ def page_heading(title,subtitle=""):
     st.markdown(f'<div class="page-heading"><h2>{esc(title)}</h2>'+ (f'<p>{esc(subtitle)}</p>' if subtitle else '')+'</div>',unsafe_allow_html=True)
 
 # Display-only components. Inputs, callbacks, validation, and DB writes remain native Streamlit.
-HIGHLIGHTS={"Available trip balance","Available balance","Monthly EMI","Immediate net proceeds","Monthly revenue","Predicted spend","Recommended trip budget"}
-WARNINGS={"Open requests","Open","Open value","Open flagged requests","Review-required merchants","Merchants to review","Spend at merchants to review","Over-budget trips"}
-DANGERS={"High risk","High-risk exposure","High-risk share","High-risk claims","Flagged high risk"}
+HIGHLIGHTS={"Available trip balance","Available balance","Monthly EMI","Immediate net proceeds","Monthly revenue","Predicted spend","Recommended trip budget","Money released","Recorded trip cost","Ready to close","Residual wallet balance","Total trip cost","Active wallet balance","Settled payments","Credit readiness"}
+WARNINGS={"Open requests","Open","Open value","Open flagged requests","Review-required merchants","Merchants to review","Spend at merchants to review","Over-budget trips","Emergency requests","Self-funded claims","Pending reimbursement","Awaiting reimbursement","Action required"}
+DANGERS={"High risk","High-risk exposure","High-risk share","High-risk claims","Flagged high risk","High-risk emergency requests","Rejected claims"}
 def metric_row(items):
     cards=[]
     for label,value,detail in items:
@@ -76,8 +76,8 @@ def plot(fig,height=315,key=None):
     fig.update_layout(
         height=height+18,margin=dict(l=10,r=10,t=18,b=56 if len(fig.data)>1 or is_pie else 34),
         paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="#334a60",family="Inter, Segoe UI, Arial, sans-serif",size=13.33),
-        legend=dict(orientation="h",x=0,y=-.15,yanchor="top",font=dict(size=12.33)),
+        font=dict(color="#30434b",family="Inter, Segoe UI, Arial, sans-serif",size=14.33),
+        legend=dict(orientation="h",x=0,y=-.15,yanchor="top",font=dict(size=13.33)),
         hoverlabel=dict(bgcolor="#fff",bordercolor="#dce5ee",font_color=NAVY),
         bargap=.38,uniformtext=dict(minsize=12,mode="hide")
     )
@@ -88,14 +88,14 @@ def plot(fig,height=315,key=None):
         fig.update_layout(margin=dict(l=20,r=20,t=24,b=12))
     else:
         horizontal=any(t.type=="bar" and t.orientation=="h" for t in fig.data)
-        fig.update_xaxes(showgrid=horizontal,gridcolor="#edf1f5",zeroline=False,automargin=True,tickfont=dict(size=12.33))
-        fig.update_yaxes(showgrid=not horizontal,gridcolor="#edf1f5",zeroline=False,automargin=True,tickfont=dict(size=12.33))
+        fig.update_xaxes(showgrid=horizontal,gridcolor="#e3e9ea",zeroline=False,automargin=True,tickfont=dict(size=13.33))
+        fig.update_yaxes(showgrid=not horizontal,gridcolor="#e3e9ea",zeroline=False,automargin=True,tickfont=dict(size=13.33))
         axis_labels={"amount":"Amount (₹)","spend":"Spend (₹)","risk":"Risk score / 100","cost_per_km":"Cost per km (₹)","category":"","route":"","kind":"","name":"","risk_band":"","count":"Requests"}
         for axis in (fig.layout.xaxis,fig.layout.yaxis):
             title=axis.title.text
             if title in axis_labels:axis.title.text=axis_labels[title]
             elif title and "_" in title:axis.title.text=title.replace("_"," ").capitalize()
-            axis.title.font=dict(size=12.33,color="#475e74")
+            axis.title.font=dict(size=13.33,color="#4b5c65")
         if hasattr(fig.layout,"xaxis") and fig.layout.xaxis.tickprefix=="₹":fig.update_xaxes(hoverformat=",.0f")
         if hasattr(fig.layout,"yaxis") and fig.layout.yaxis.tickprefix=="₹":fig.update_yaxes(hoverformat=",.0f")
     st.plotly_chart(fig,width="stretch",config={"displayModeBar":False,"responsive":True},key=key)
@@ -139,7 +139,8 @@ def download(df,label,key):
     st.download_button(label,df.to_csv(index=False).encode("utf-8"),file_name=f"{key}.csv",mime="text/csv",key=key)
 def risk_level(x):return "Low" if x<25 else "Review" if x<60 else "High"
 def badge(text,color="#0f766e"):
-    st.markdown(f'<span class="pill" style="background:{color}18;color:{color}">{esc(text)}</span>',unsafe_allow_html=True)
+    tone,fill=("#a63446","#fce7eb") if color==RED else ("#825410","#fff2d7") if color==GOLD else ("#075e58","#e1f3ee") if color==TEAL or color=="#0f766e" else (color,"#e9eff1")
+    st.markdown(f'<span class="pill" style="background:{fill};color:{tone}">{esc(text)}</span>',unsafe_allow_html=True)
 def risk_gauge(score,title="Expense risk"):
     score=max(0,min(100,float(score)))
     band=risk_level(score)
@@ -307,7 +308,8 @@ def manage_trips():
                 km=a.number_input("Distance (km)",min_value=1,value=630,step=10); budget=b.number_input("Initial trip advance (₹)",min_value=100,value=24000,step=500)
                 submit=st.form_submit_button("Create trip",type="primary")
             if submit:handle(lambda:db.create_trip(d,v,origin,dest,km,budget,owner_id=owner_id),"Trip created")
-    status=st.selectbox("Trip status",["Active","Completed","All"],key="tripfilter")
+    with st.container(border=True,key="trip_listing_filters"):
+        status=st.selectbox("Trip status",["Active","Completed","All"],key="tripfilter")
     view=trips if status=="All" else trips[trips.status==status]
     table(view,["id","driver","plate","origin","destination","km","start_date","status","budget","emergency_funding","spent","balance"],["budget","emergency_funding","spent","balance"])
     download(view,"Export trips","trips_export")
@@ -538,10 +540,12 @@ def driver_workspace():
 
 def approval_center():
     page_heading("Emergency approval centre","Review evidence, assess risk and approve or hold a simulated payment.")
-    filter_status=st.segmented_control("Request queue",["Open","Approved","Rejected","All"],default="Open",key="approval_stage")
+    with st.container(border=True,key="approvals_filters"):
+        fc1,fc2=st.columns([1.5,1])
+        with fc1:filter_status=st.segmented_control("Request queue",["Open","Approved","Rejected","All"],default="Open",key="approval_stage")
+        with fc2:sort=st.selectbox("Prioritize by",["Highest risk","Highest amount","Most recent"],key="approval_sort")
     view=pending if filter_status=="Open" else requests if filter_status=="All" else requests[requests.status==filter_status]
     if view.empty:st.success("No requests in this queue.");return
-    sort=st.selectbox("Prioritize by",["Highest risk","Highest amount","Most recent"],key="approval_sort")
     sortcol={"Highest risk":"risk","Highest amount":"amount","Most recent":"created_at"}[sort]
     view=view.sort_values(sortcol,ascending=False)
     metric_row([("Open",len(pending),None),("Open value",money(pending.amount.sum()),None),("High risk",(pending.risk>=60).sum(),None),("Settled payments",money(payments.amount.sum()),None)])
@@ -580,9 +584,11 @@ def approval_center():
                 note=st.text_area("Review note",placeholder="Required for high-risk approval; record verification or rejection reason.")
                 st.caption("Merchant UPI immediately posts an expense. Card/bank top-up adds trip funds; spending is recorded separately.")
                 c1,c2,c3=st.columns(3)
-                approve=c1.form_submit_button("Approve & simulate",type="primary")
-                hold=c2.form_submit_button("Hold")
-                reject=c3.form_submit_button("Reject")
+                with c1:approve=st.form_submit_button("Approve & simulate",type="primary",width="stretch")
+                with c2,st.container(key="approval_hold"):
+                    hold=st.form_submit_button("Hold",width="stretch")
+                with c3,st.container(key="approval_reject"):
+                    reject=st.form_submit_button("Reject",width="stretch")
             if approve or hold or reject:
                 action="Approved" if approve else "Held" if hold else "Rejected"
                 handle(lambda:db.decide(rid,action,amt,method,note,account["username"],owner_id=owner_id),f"Request {action.lower()}"+(" · simulated payment settled" if approve else ""))
@@ -593,7 +599,8 @@ def approval_center():
 def reimbursement_center():
     page_heading("Self-funded reimbursement centre","Review the driver's expense evidence before reimbursing their personal outlay. Reimbursement does not add to the trip wallet.")
     metric_row([("Pending reimbursement",money(pending_reimbursements.amount.sum()),f"{len(pending_reimbursements)} open claims"),("Reimbursed",money(reimbursements.loc[reimbursements.status=="Approved","amount"].sum()),"Simulated bank transfers"),("Rejected claims",len(reimbursements[reimbursements.status=="Rejected"]),None)])
-    status=st.selectbox("Reimbursement status",["Open","Approved","Rejected","All"],key="rb_status")
+    with st.container(border=True,key="reimbursement_filters"):
+        status=st.selectbox("Reimbursement status",["Open","Approved","Rejected","All"],key="rb_status")
     view=pending_reimbursements if status=="Open" else reimbursements if status=="All" else reimbursements[reimbursements.status==status]
     if view.empty:st.info("No self-funded claims in this queue.");return
     table(view,["expense_id","trip_id","driver","category","merchant","amount","status","reference","review_note"],["amount"])
@@ -611,9 +618,11 @@ def reimbursement_center():
         if rb.status in ("Pending","Held"):
             with st.form("rb_decision_"+eid):
                 note=st.text_area("Reimbursement review note",placeholder="Confirm the proof and reason for decision.")
-                approve=st.form_submit_button("Approve & simulate reimbursement",type="primary")
-                hold=st.form_submit_button("Hold reimbursement")
-                reject=st.form_submit_button("Reject reimbursement")
+                approve=st.form_submit_button("Approve & simulate reimbursement",type="primary",width="stretch")
+                with st.container(key="reimbursement_hold"):
+                    hold=st.form_submit_button("Hold reimbursement",width="stretch")
+                with st.container(key="reimbursement_reject"):
+                    reject=st.form_submit_button("Reject reimbursement",width="stretch")
             if approve or hold or reject:
                 action="Approved" if approve else "Held" if hold else "Rejected"
                 handle(lambda:db.decide_reimbursement(eid,action,note,account["username"],owner_id=owner_id),"Reimbursement "+action.lower())
@@ -672,13 +681,14 @@ def ledger_breakdown(frame,column,label,key):
 def payment_ledger(scoped,start,end,all_payments):
     section("Payment ledger — where the money went","Tracks recorded emergency fund releases and approved driver reimbursements. Trip advances are allocated budgets, not payment transactions; only simulated settled payments are counted as money released.")
     p=li.date_scope(all_payments[all_payments.trip_id.isin(scoped.id)],"created_at",start,end)
-    c1,c2,c3=st.columns(3)
-    with c1:method=st.selectbox("Payment method",["All"]+db.METHODS+["Reimbursement transfer"],key="payfilter")
-    with c2:kind=st.selectbox("Payment purpose",["All","Direct merchant payment","Trip wallet funding","Driver reimbursement"],key="ledger_pay_kind")
-    with c3:cat=st.selectbox("Expense category",["All"]+db.CATEGORIES,key="ledger_pay_category")
-    x,y=st.columns([2,1])
-    with x:q=st.text_input("Find a payment",placeholder="Reference, enquiry/request ID, trip ID, merchant or driver",key="ledger_payment_search")
-    with y:minimum=st.number_input("Minimum payment (₹)",min_value=0.0,value=0.0,step=500.0,key="ledger_pay_min")
+    with st.container(border=True,key="payment_filters"):
+        c1,c2,c3=st.columns(3)
+        with c1:method=st.selectbox("Payment method",["All"]+db.METHODS+["Reimbursement transfer"],key="payfilter")
+        with c2:kind=st.selectbox("Payment purpose",["All","Direct merchant payment","Trip wallet funding","Driver reimbursement"],key="ledger_pay_kind")
+        with c3:cat=st.selectbox("Expense category",["All"]+db.CATEGORIES,key="ledger_pay_category")
+        x,y=st.columns([2,1])
+        with x:q=st.text_input("Find a payment",placeholder="Reference, enquiry/request ID, trip ID, merchant or driver",key="ledger_payment_search")
+        with y:minimum=st.number_input("Minimum payment (₹)",min_value=0.0,value=0.0,step=500.0,key="ledger_pay_min")
     if method!="All":p=p[p.method.eq(method)]
     if kind!="All":p=p[p.payment_type.eq(kind)]
     if cat!="All":p=p[p.category.eq(cat)]
@@ -719,15 +729,16 @@ def payment_ledger(scoped,start,end,all_payments):
 def expense_ledger(scoped,start,end):
     section("Expense ledger — what the trip actually cost","Shows booked expenses regardless of how they were funded. A self-funded expense is recorded once; reimbursement is a separate payment, not a second expense.")
     e=li.date_scope(expenses[expenses.trip_id.isin(scoped.id)],"expense_date",start,end)
-    c1,c2,c3=st.columns(3)
-    with c1:cat=st.selectbox("Expense category",["All"]+db.CATEGORIES,key="expense_filter")
-    with c2:source=st.selectbox("Funding source",["All"]+sorted(expenses.source.dropna().unique().tolist()),key="ledger_expense_source")
-    with c3:rb=st.selectbox("Reimbursement status",["All","Not applicable","Pending","Held","Approved","Rejected"],key="ledger_expense_rb")
-    c4,c5,c6=st.columns([1,1.6,1])
-    with c4:
-        merchant=st.selectbox("Merchant",["All"]+sorted(e.merchant.dropna().unique().tolist()),key="ledger_merchant")
-    with c5:q=st.text_input("Find an expense",placeholder="Expense ID, invoice, reference, trip or driver",key="ledger_expense_search")
-    with c6:mn=st.number_input("Minimum expense (₹)",min_value=0.0,value=0.0,step=500.0,key="ledger_expense_min")
+    with st.container(border=True,key="expense_filters"):
+        c1,c2,c3=st.columns(3)
+        with c1:cat=st.selectbox("Expense category",["All"]+db.CATEGORIES,key="expense_filter")
+        with c2:source=st.selectbox("Funding source",["All"]+sorted(expenses.source.dropna().unique().tolist()),key="ledger_expense_source")
+        with c3:rb=st.selectbox("Reimbursement status",["All","Not applicable","Pending","Held","Approved","Rejected"],key="ledger_expense_rb")
+        c4,c5,c6=st.columns([1,1.6,1])
+        with c4:
+            merchant=st.selectbox("Merchant",["All"]+sorted(e.merchant.dropna().unique().tolist()),key="ledger_merchant")
+        with c5:q=st.text_input("Find an expense",placeholder="Expense ID, invoice, reference, trip or driver",key="ledger_expense_search")
+        with c6:mn=st.number_input("Minimum expense (₹)",min_value=0.0,value=0.0,step=500.0,key="ledger_expense_min")
     for col,value in [("category",cat),("source",source),("reimbursement_status",rb),("merchant",merchant)]:
         if value!="All":e=e[e[col].eq(value)]
     e=li.transaction_search(e[e.amount.ge(mn)],q,["id","invoice","reference","trip_id","driver","merchant","plate"])
@@ -742,7 +753,7 @@ def expense_ledger(scoped,start,end):
         section("Vehicles with highest expenses","Top 8 vehicles in this selection.")
         ledger_breakdown(e,"plate","Vehicle","expense_vehicle")
     totals=e.groupby("category").amount.sum().sort_values(ascending=False)
-    if s["total"]>0:st.info(f"{totals.index[0]} is the largest expense category: {money(totals.iloc[0])} ({totals.iloc[0]/s['total']:.0%} of selected cost). Approved self-funded reimbursements: {money(s['approved_reimbursement'])}; already included in booked cost.")
+    if s["total"]>0:st.info(f"**{totals.index[0]}** is the largest expense category: **{money(totals.iloc[0])} ({totals.iloc[0]/s['total']:.0%})** of selected cost. Approved self-funded reimbursements: **{money(s['approved_reimbursement'])}**; already included in booked cost.")
     fields=["id","trip_id","driver","plate","route","expense_date","category","merchant","amount","source","reimbursement_status","proof_count","reference","invoice"]
     table(e,fields,["amount"],key="ledger_expense_table")
     download(e[fields],"Export filtered expense ledger","expenses_csv")
@@ -760,7 +771,8 @@ def reconciliation_ledger(scoped,all_payments):
     section("Trip reconciliation — settle the trip record","Full-lifetime trip balances. Date and transaction-level filters deliberately do not reduce these totals. Closure is blocked until open emergency funding and self-funded claims are resolved.")
     t=li.reconciliation(scoped,requests,reimbursements)
     metric_row([("Active trips",int(t.status.eq("Active").sum()),"In selected scope"),("Ready to close",int(t.readiness.eq("Ready to close").sum()),"No open requests or claims"),("Action required",int(t.readiness.eq("Action required").sum()),"Resolve pending or held requests"),("Active wallet balance",money(t.loc[t.status.eq("Active"),"balance"].sum()),"Unused allocation; not a real bank balance")])
-    choice=st.selectbox("Reconciliation status",["All","Ready to close","Action required","Completed"],key="ledger_close_status")
+    with st.container(border=True,key="reconciliation_filters"):
+        choice=st.selectbox("Reconciliation status",["All","Ready to close","Action required","Completed"],key="ledger_close_status")
     shown=t if choice=="All" else t[t.readiness.eq(choice)]
     if shown.empty:st.info("No trips match this reconciliation filter.");return
     # Active trips appear first and ready-to-close trips are easy to find.
@@ -769,7 +781,8 @@ def reconciliation_ledger(scoped,all_payments):
     table(shown,cols,["budget","emergency_funding","total_funds","wallet_spent","self_funded","balance"],key="ledger_reconcile_table")
     download(shown[cols],"Export filtered reconciliation","ledger_reconciliation_csv")
     reconcile_labels={r.id:f"{r.id} · {tmap[r.id]} · {r.readiness}" for r in shown.itertuples()}
-    tid=st.selectbox("Trip to reconcile and close",shown.id.tolist(),format_func=lambda x:reconcile_labels.get(x,str(x)),key="reconcile")
+    with st.container(border=True,key="reconciliation_trip_filter"):
+        tid=st.selectbox("Trip to reconcile and close",shown.id.tolist(),format_func=lambda x:reconcile_labels.get(x,str(x)),key="reconcile")
     row=shown.set_index("id").loc[tid]
     te=expenses[expenses.trip_id.eq(tid)];tp=all_payments[all_payments.trip_id.eq(tid)];tr=requests[requests.trip_id.eq(tid)];rb=reimbursements[reimbursements.trip_id.eq(tid)]
     with st.container(border=True,key="selected_trip_reconciliation"):
@@ -787,11 +800,11 @@ def reconciliation_ledger(scoped,all_payments):
             ledger_breakdown(te,"category","Category","reconcile_category")
         section("Closure checklist","Resolve all pending or held items in Approvals before closing an active trip.")
         if row.open_requests:
-            st.warning(f"{row.open_requests} pending / held emergency requests · {money(row.open_request_amount)} requested")
+            st.warning(f"**{row.open_requests} pending / held emergency requests** · {money(row.open_request_amount)} requested")
             table(tr[tr.status.isin(li.OPEN)],["id","category","amount","risk","status","reason"],["amount"],key="reconcile_open_requests")
         else:st.success("No unresolved emergency requests.")
         if row.open_claims:
-            st.warning(f"{row.open_claims} pending / held self-funded claims · {money(row.open_claim_amount)}")
+            st.warning(f"**{row.open_claims} pending / held self-funded claims** · {money(row.open_claim_amount)}")
             table(rb[rb.status.isin(li.OPEN)],["expense_id","category","amount","status","note"],["amount"],key="reconcile_open_claims")
         else:st.success("No unresolved self-funded claims.")
         with st.expander("All recorded payments, expenses and decisions for this trip"):
@@ -814,10 +827,11 @@ def audit_ledger(scoped,start,end,restricted):
     a=li.audit_events(a,trips,requests,expenses,payments,drivers)
     if restricted:a=a[a.trip_id.isin(scoped.id)]
     a=li.date_scope(a,"created_at",start,end)
-    c1,c2,c3=st.columns(3)
-    with c1:kind=st.selectbox("Event type",["All"]+sorted(a.event_type.dropna().unique().tolist()),key="ledger_audit_kind")
-    with c2:actor=st.selectbox("Performed by",["All"]+sorted(a.performed_by.dropna().unique().tolist()),key="ledger_audit_actor")
-    with c3:q=st.text_input("Search activity",placeholder="Action, item ID, note, trip or actor",key="ledger_audit_search")
+    with st.container(border=True,key="audit_filters"):
+        c1,c2,c3=st.columns(3)
+        with c1:kind=st.selectbox("Event type",["All"]+sorted(a.event_type.dropna().unique().tolist()),key="ledger_audit_kind")
+        with c2:actor=st.selectbox("Performed by",["All"]+sorted(a.performed_by.dropna().unique().tolist()),key="ledger_audit_actor")
+        with c3:q=st.text_input("Search activity",placeholder="Action, item ID, note, trip or actor",key="ledger_audit_search")
     if kind!="All":a=a[a.event_type.eq(kind)]
     if actor!="All":a=a[a.performed_by.eq(actor)]
     a=li.transaction_search(a,q,["action","item","detail","trip_id","actor","performed_by"])
@@ -839,11 +853,12 @@ def ledger():
     page_heading("Ledger & reconciliation","Understand money released, expenses incurred, trip settlement and operational accountability.")
     scoped,start,end,restricted=ledger_filters()
     all_payments=li.payment_events(payments,requests,reimbursements,expenses)
-    pt,et,rt,at=st.tabs(["Payment ledger","Expense ledger","Trip reconciliation","Audit trail"])
-    with pt:payment_ledger(scoped,start,end,all_payments)
-    with et:expense_ledger(scoped,start,end)
-    with rt:reconciliation_ledger(scoped,all_payments)
-    with at:audit_ledger(scoped,start,end,restricted)
+    with st.container(key="ledger_workstreams"):
+        pt,et,rt,at=st.tabs(["Payment ledger","Expense ledger","Trip reconciliation","Audit trail"])
+        with pt:payment_ledger(scoped,start,end,all_payments)
+        with et:expense_ledger(scoped,start,end)
+        with rt:reconciliation_ledger(scoped,all_payments)
+        with at:audit_ledger(scoped,start,end,restricted)
 
 def manage_team():
     page_heading("Team accounts","Create sign-in credentials for drivers in your transport business.")
@@ -864,7 +879,7 @@ def manage_team():
     if accounts.empty:st.info("No custom accounts created yet.")
     else:table(accounts)
 
-with phase1:
+with phase1, st.container(key="expense_workspace"):
     if role=="Driver":driver_home()
     else:
         tabs=st.tabs(["Overview","Trips & budgets","Approvals","Ledger & reconciliation","Team accounts"])
@@ -876,7 +891,8 @@ with phase1:
 
 def financial_overview(trips,expenses,requests,scope_mode):
     page_heading("Financial analytics","Understand spending, trip budgets and running costs for your current selection.")
-    period=st.selectbox("Reporting period (trip start date)",["All history","Last 90 days","Last 30 days"],key="period")
+    with st.container(border=True,key="reporting_filters"):
+        period=st.selectbox("Reporting period (trip start date)",["All history","Last 90 days","Last 30 days"],key="period")
     if period!="All history":
         days=90 if period=="Last 90 days" else 30
         trips=trips[pd.to_datetime(trips.start_date)>=pd.Timestamp(date.today())-pd.Timedelta(days=days)]
@@ -942,9 +958,10 @@ def fraud(trips,expenses,requests,reference_trips,reference_expenses):
     with st.container(border=True):
         section("Which emergency requests should I check?")
         st.markdown('<div class="risk-explain"><div class="risk-low"><b>0–24 · Low concern</b><span>Routine review</span></div><div class="risk-mid"><b>25–59 · Needs checking</b><span>Ask for missing details</span></div><div class="risk-high"><b>60–100 · High concern</b><span>Review proof before paying</span></div></div>',unsafe_allow_html=True)
-        c1,c2=st.columns([1,1])
-        threshold=c1.slider("Minimum risk score to show",0,100,60,key="fraud_threshold",help="This is your chosen filter, not a calculated score. 60 shows requests scored 60 or higher; reducing it shows more requests.")
-        status=c2.selectbox("Request status",["All","Pending","Held","Approved","Rejected"],key="fraud_status")
+        with st.container(border=True,key="risk_filters"):
+            c1,c2=st.columns([1,1])
+            threshold=c1.slider("Minimum risk score to show",0,100,60,key="fraud_threshold",help="This is your chosen filter, not a calculated score. 60 shows requests scored 60 or higher; reducing it shows more requests.")
+            status=c2.selectbox("Request status",["All","Pending","Held","Approved","Rejected"],key="fraud_status")
         f=r[r.risk>=threshold];f=f if status=="All" else f[f.status==status]
         st.caption(f"{len(f)} requests at or above {threshold}/100. Lower the minimum to see more requests; it does not change any score.")
         table(f.sort_values(["risk","amount"],ascending=False),["id","driver","plate","merchant","amount","risk","risk_band","status"],["amount"])
@@ -1102,7 +1119,8 @@ def merchant_intelligence(merchants,expenses,requests):
             fig.update_xaxes(tickprefix="₹")
             plot(fig,310)
         st.caption("Larger bars help prioritize a review. A high recorded spend or warning is not proof of fraud.")
-    filter=st.selectbox("Show merchants",["All","Needs checking","Known in directory","Details to check"],key="merchant_filter")
+    with st.container(border=True,key="merchant_filters"):
+        filter=st.selectbox("Show merchants",["All","Needs checking","Known in directory","Details to check"],key="merchant_filter")
     view=m if filter=="All" else m[m.needs_review] if filter=="Needs checking" else m[m.verified==(1 if filter=="Known in directory" else 0)]
     view=view.sort_values("spend",ascending=False)
     display=view[["name","city","category","verified","drivers_using","transactions","spend","share_pct","high_claims","action"]].rename(columns={"name":"Merchant","city":"City","category":"Type","drivers_using":"Drivers using","transactions":"Expenses booked","spend":"Total spent","share_pct":"Share of spend (%)","high_claims":"High-risk requests","action":"Suggested action"})
@@ -1126,7 +1144,7 @@ def merchant_intelligence(merchants,expenses,requests):
             table(r.head(10),["id","driver","category","amount","status","risk"],["amount"])
     st.caption("Directory flags and historical risk scores are synthetic. The app does not check GST registration, bank account ownership, or live merchant payment history.")
 
-with phase2:
+with phase2, st.container(key="intelligence_workspace"):
     if role=="Driver":driver_workspace()
     else:
         with st.container(border=True,key="intelligence_scope"):
@@ -1251,7 +1269,7 @@ def finance_products():
 def pipeline():
     owner_pipeline(account)
 
-with phase3:
+with phase3, st.container(key="finance_workspace"):
     if role=="Driver":driver_activity()
     else:
         t=st.tabs(["Fleet credit profile","Finance products","Enquiry pipeline"])

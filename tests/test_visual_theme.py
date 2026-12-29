@@ -41,15 +41,37 @@ class VisualThemeTests(unittest.TestCase):
 
     def test_main_text_color_contrast(self):
         # Validate primary/secondary text and active phase accents.
-        for fg,bg in [("#162c43","#ffffff"),("#475c71","#ffffff"),("#475d73","#f4f7fa"),
-                      ("#087f78","#ffffff"),("#376eae","#ffffff"),("#7558aa","#ffffff"),
-                      ("#405f61","#ffffff"),("#815418","#fbf1db")]:
+        for fg,bg in [(THEME["theme"]["textColor"],THEME["theme"]["backgroundColor"]),
+                      ("#4b5c65","#ffffff"),("#4b5c65","#f2f5f6"),
+                      (THEME["theme"]["primaryColor"],"#ffffff"),
+                      ("#326594","#ffffff"),("#6b5091","#ffffff"),
+                      ("#075e58","#dff2ed"),("#28557e","#e5eef8"),
+                      ("#17694e","#e1f3e8"),("#604582","#eee8f6"),
+                      ("#192a32","#e9f1f2"),("#825410","#fff2d7"),
+                      ("#a63446","#fce7eb"),("#405f61","#ffffff"),("#815418","#fbf1db")]:
             self.assertGreaterEqual(contrast(fg,bg),4.5,(fg,bg))
 
     def test_shared_grid_and_chart_readability(self):
         for module in ("app.py","lending_portal.py"):
             s=(ROOT/module).read_text(encoding="utf-8")
             self.assertIn("row_height=40",s)
-            self.assertIn('family="Inter, Segoe UI, Arial, sans-serif",size=13.33',s)
+            self.assertIn('family="Inter, Segoe UI, Arial, sans-serif",size=14.33',s)
+
+    def test_nested_tab_selection_and_filter_scopes(self):
+        app=(ROOT/"app.py").read_text(encoding="utf-8")
+        for key in ("expense_workspace","intelligence_workspace","finance_workspace",
+                    "ledger_workstreams","ledger_scope","payment_filters","expense_filters",
+                    "audit_filters","reconciliation_filters","reconciliation_trip_filter"):
+            self.assertIn(f'key="{key}"',app)
+            self.assertIn(f".st-key-{key}",CSS)
+        self.assertIn('button[role="tab"][aria-selected="true"]',CSS)
+        self.assertIn("background:var(--tab-tint)!important",CSS)
+        self.assertIn("box-shadow:inset 0 -3px 0 var(--tab-accent)!important",CSS)
+        for n in (2,3,4):
+            self.assertIn(f'.st-key-ledger_workstreams .stTabs button[role="tab"]:nth-of-type({n})',CSS)
+        self.assertIn("background:var(--filter-surface)!important",CSS)
+        self.assertIn("border-color:var(--control-border)",CSS)
+        self.assertIn("button:disabled",CSS)
+        self.assertNotIn("font-size:0",CSS)
 
 if __name__=="__main__":unittest.main()

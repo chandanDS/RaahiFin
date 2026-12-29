@@ -14,7 +14,8 @@ def money(v):
 def stats(items):
     cards=[]
     for label,value,detail in items:
-        cards.append(f'<div class="kpi-card"><div class="kpi-label">{esc(label)}</div><div class="kpi-value">{esc(value)}</div><div class="kpi-detail">{esc(detail)}</div></div>')
+        tone="focus" if label in {"Running facilities","Net disbursed","Expected net funds","Collected","Credit readiness","Offers available"} else "warning" if label in {"Outstanding","In review","High-risk requests","Unpaid freight invoices"} else ""
+        cards.append(f'<div class="kpi-card {tone}"><div class="kpi-label">{esc(label)}</div><div class="kpi-value">{esc(value)}</div><div class="kpi-detail">{esc(detail)}</div></div>')
     st.markdown('<div class="kpi-grid">'+"".join(cards)+'</div>',unsafe_allow_html=True)
 
 def heading(title,sub=""):
@@ -45,26 +46,27 @@ CASE_FIELDS={"id":"Enquiry","company":"Business","product":"Product","amount":"R
 def portal_bar_chart(series,label,key):
     frame=series.rename(label).reset_index()
     frame.columns=["Category",label]
-    fig=px.bar(frame,x=label,y="Category",orientation="h",color_discrete_sequence=["#087F78"])
+    fig=px.bar(frame,x=label,y="Category",orientation="h",color_discrete_sequence=["#08796f"])
     fig.update_layout(
         height=max(240,80+42*len(frame)),margin=dict(l=8,r=12,t=14,b=35),
         paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Inter, Segoe UI, Arial, sans-serif",size=13.33,color="#334a60"),
+        font=dict(family="Inter, Segoe UI, Arial, sans-serif",size=14.33,color="#30434b"),
         showlegend=False, bargap=.35
     )
-    fig.update_xaxes(gridcolor="#e3eaf0",automargin=True,tickfont=dict(size=12.33))
-    fig.update_yaxes(title=None,automargin=True,tickfont=dict(size=12.33),autorange="reversed")
+    fig.update_xaxes(gridcolor="#e3e9ea",automargin=True,tickfont=dict(size=13.33))
+    fig.update_yaxes(title=None,automargin=True,tickfont=dict(size=13.33),autorange="reversed")
     st.plotly_chart(fig,width="stretch",key=key,config={"displayModeBar":False,"responsive":True})
 
 def queue(account,frame,prefix):
     if frame.empty:
         st.info("No enquiries in this workspace yet. Enquiries appear here when the transport owner submits them and routing is completed.")
         return None
-    a,b=st.columns([1,1])
-    with a:
-        stage=st.selectbox("Stage",["All"]+list(lf.STAGES),key=prefix+"_stage")
-    with b:
-        product=st.selectbox("Product",["All"]+list(lf.PRODUCTS),key=prefix+"_product")
+    with st.container(border=True,key=prefix+"_filters"):
+        a,b=st.columns([1,1])
+        with a:
+            stage=st.selectbox("Stage",["All"]+list(lf.STAGES),key=prefix+"_stage")
+        with b:
+            product=st.selectbox("Product",["All"]+list(lf.PRODUCTS),key=prefix+"_product")
     f=frame.copy()
     if stage!="All":f=f[f.status.eq(stage)]
     if product!="All":f=f[f["product"].eq(product)]
