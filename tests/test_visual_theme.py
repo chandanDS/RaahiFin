@@ -1,4 +1,5 @@
 """Offline checks for the shared visual system and bundled assets (not a browser test)."""
+import ast
 import re
 import unittest
 from pathlib import Path
@@ -64,11 +65,11 @@ class VisualThemeTests(unittest.TestCase):
                     "audit_filters","reconciliation_filters","reconciliation_trip_filter"):
             self.assertIn(f'key="{key}"',app)
             self.assertIn(f".st-key-{key}",CSS)
-        self.assertIn('button[role="tab"][aria-selected="true"]',CSS)
+        self.assertIn('[role="tab"][aria-selected="true"]',CSS)
         self.assertIn("background:var(--tab-tint)!important",CSS)
         self.assertIn("box-shadow:inset 0 -3px 0 var(--tab-accent)!important",CSS)
         for n in (2,3,4):
-            self.assertIn(f'.st-key-ledger_workstreams .stTabs button[role="tab"]:nth-of-type({n})',CSS)
+            self.assertIn(f'.st-key-ledger_workstreams .stTabs [role="tab"]:nth-child({n} of [role="tab"])',CSS)
         self.assertIn("background:var(--filter-surface)!important",CSS)
         self.assertIn("border-color:var(--control-border)",CSS)
         self.assertIn("button:disabled",CSS)
@@ -93,6 +94,23 @@ class VisualThemeTests(unittest.TestCase):
                       ("#192a32","#e7eef6"),("#192a32","#eee8f6")]:
             self.assertGreaterEqual(contrast(fg,bg),4.5,(fg,bg))
 
+    def test_react_aria_tab_compatibility(self):
+        # Verified against the deployed app: Streamlit renders tab controls as
+        # div[data-testid=stTab][role=tab], not BaseWeb buttons. All card rules
+        # and their selected/focus states must match either element tag.
+        self.assertNotRegex(CSS,r'button\[role="tab"\]')
+        self.assertNotIn('button:is([role="tab"]',CSS)
+        rail=':is([data-baseweb="tab-list"],[role="tablist"])'
+        card=rail+'>[role="tab"]'
+        self.assertIn(card+'{',CSS)
+        self.assertIn(card+'[aria-selected="true"]',CSS)
+        self.assertIn(card+':focus-visible',CSS)
+        self.assertIn('[role="tab"]>.react-aria-SelectionIndicator{display:none!important}',CSS)
+        self.assertIn(rail+'::after{',CSS)
+        self.assertIn('content:none!important;display:none!important;',CSS)
+        self.assertIn('display:flex!important;box-sizing:border-box!important;cursor:pointer!important',CSS)
+        self.assertIn('[role="tab"] [data-testid="stMarkdownContainer"]',CSS)
+
     def test_audit_reference_uses_column_access_not_pandas_item_method(self):
         app=(ROOT/"app.py").read_text(encoding="utf-8")
         self.assertIn('ev["item"]',app)
@@ -105,6 +123,33 @@ class VisualThemeTests(unittest.TestCase):
         for bg in ("#f9fcfb","#eaf6f2","#dcefe9","#cceae2"):
             for fg in ("#192a32","#4b5c65","#075e58"):
                 self.assertGreaterEqual(contrast(fg,bg),4.5,(fg,bg))
+
+    def test_public_capabilities_are_not_development_phases(self):
+        landing=(ROOT/"landing.py").read_text(encoding="utf-8")
+        for name in ("Fleet Expense Management","Fleet Financial Intelligence","Fleet Embedded Finance"):
+            self.assertIn(name,landing)
+        self.assertNotRegex(landing,r"(?i)phase\s+[123]|product phases")
+        self.assertNotIn("Proof of concept · Fictional business data · No regulated payment or lending service.",landing)
+        self.assertIn("Payment and lending workflows are simulated.",landing)
+
+    def test_consistent_brand_and_slogan_placement(self):
+        import branding
+        tree=ast.parse((ROOT/"landing.py").read_text(encoding="utf-8"))
+        assignments=[n for n in tree.body if isinstance(n,ast.Assign) and
+                     any(isinstance(t,ast.Name) and t.id in {"BRAND","LANDING"} for t in n.targets)]
+        ns={"DESCRIPTION_HTML":branding.DESCRIPTION_HTML,"SLOGAN_HTML":branding.SLOGAN_HTML}
+        exec(compile(ast.Module(body=assignments,type_ignores=[]),"landing.py","exec"),ns)
+        self.assertEqual(branding.DESCRIPTION,"Trip expenses & transport finance")
+        self.assertIn(branding.DESCRIPTION_HTML,ns["BRAND"])
+        self.assertIn(branding.DESCRIPTION_HTML,ns["LANDING"])
+        self.assertIn(branding.SLOGAN_HTML,ns["BRAND"])
+        self.assertNotIn(branding.SLOGAN_HTML,ns["LANDING"])
+        for path in ("app.py","lending_portal.py"):
+            src=(ROOT/path).read_text(encoding="utf-8")
+            self.assertIn("from branding import",src)
+            self.assertIn('{SLOGAN_HTML}',src)
+            self.assertIn('DESCRIPTION_HTML',src)
+        self.assertIn(".rf-public-brand-slogan",CSS)
 
     def test_landing_intro_and_preview_are_top_aligned(self):
         rule=re.search(r"(?m)^\.rf-hero-layout\s*\{([^}]+)\}",CSS).group(1)

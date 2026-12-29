@@ -43,6 +43,11 @@ class UIFlowTest(unittest.TestCase):
                     self.assertIn(text,landing)
                 self.assertNotIn("Demo@123",landing)
                 self.assertNotIn("Finance Administrator",landing)
+                self.assertNotRegex(landing,r"(?i)Phase\s+[123]")
+                self.assertNotIn("Proof of concept · Fictional business data · No regulated payment or lending service.",landing)
+                self.assertEqual(landing.count("Har safar ka financial saathi."),1)
+                self.assertTrue(any("rf-public-brand-slogan" in m.value and "Trip expenses &amp; transport finance" in m.value for m in at.markdown))
+
                 self.assertIn("Four connected workspaces",landing)
                 self.assertIn("Embedded finance &amp; lending",landing)
                 self.assertIn('<div class="rf-hero-layout">',landing)
@@ -82,6 +87,20 @@ class UIFlowTest(unittest.TestCase):
                 self.assertIn("Team accounts",[t.label for t in at.tabs])
                 self.assertNotIn("Reimbursements",[t.label for t in at.tabs])
                 self.assertEqual(at.segmented_control(key="approval_type").value,"Emergency funding")
+                # Live queue regression: the visible KPI and table must refer
+                # to the same selected status, including historical decisions.
+                import approval_queue as aq
+                owner_rows=db.requests_df()
+                for stage in aq.QUEUE_STAGES:
+                    at.segmented_control(key="approval_stage").set_value(stage).run()
+                    self.assertFalse(at.exception)
+                    selected=aq.queue_view(owner_rows,stage)
+                    self.assertTrue(any(f'<div class="kpi-label">{stage} requests</div><div class="kpi-value">{len(selected)}</div>' in m.value for m in at.markdown))
+                    queue=next(f.value for f in at.dataframe if "risk_band" in f.value.columns and "merchant" in f.value.columns and "status" in f.value.columns)
+                    self.assertEqual(set(queue.id),set(selected.id))
+                at.segmented_control(key="approval_stage").set_value("Open").run()
+                self.assertFalse(at.exception)
+
                 self.assertTrue(any('expense-risk-card' in m.value for m in at.markdown))
                 self.assertTrue(any('Selected trip settlement' in m.value for m in at.markdown))
                 self.assertTrue(any('settlement-equation' in m.value for m in at.markdown))

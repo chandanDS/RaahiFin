@@ -5,6 +5,7 @@ import plotly.express as px
 import streamlit as st
 import lending as lf
 from proofs import EXTENSIONS
+from branding import NAME, DESCRIPTION_HTML, SLOGAN_HTML
 
 def esc(v):return html.escape(str(v))
 def money(v):
@@ -338,13 +339,14 @@ def portfolio(account,frame,prefix,record=False):
 def render_portal(account):
     role=account["role"];user=account["username"]
     lender_profile=lf.partners(user) if role=="Lender" else None
-    brand="RaahiFin OurAdmin" if role=="OurAdmin" else "Lender Portal"
+    brand=f"{NAME} OurAdmin" if role=="OurAdmin" else f"{NAME} Lender Portal"
+    portal_description="Partner onboarding, consent-based routing and funding oversight" if role=="OurAdmin" else "Review assigned enquiries, issue terms and monitor repayments"
     institution="Platform operations" if role=="OurAdmin" else (lender_profile.iloc[0]["name"] if not lender_profile.empty else "Partner workspace")
     x,y=st.columns([5,1],vertical_alignment="center")
     with x:st.markdown(f'<div class="top-account"><div class="top-logo">RF</div><div><b>{esc(institution)}</b><span>{esc(account["display_name"])} · {esc(user)}</span></div><div class="top-role">{esc(role)}</div></div>',unsafe_allow_html=True)
     with y:
         if st.button("Log out",key="portal_logout",width="stretch"):st.session_state.clear();st.rerun()
-    st.markdown(f'<div class="hero"><div class="hero-main"><h1>{esc(brand)}</h1><p>{"Partner onboarding, consent-based routing and funding oversight" if role=="OurAdmin" else "Review assigned enquiries, issue terms and monitor repayments"}</p><p class="brand-slogan">Har safar ka financial saathi.</p></div><div class="hero-meta"><span class="hero-tag"><span class="dot"></span> Simulation only</span><span class="hero-role">{esc(institution)}</span></div></div>',unsafe_allow_html=True)
+    st.markdown(f'<div class="hero"><div class="hero-main"><h1>{esc(brand)}</h1><p>{DESCRIPTION_HTML}</p><p class="brand-slogan">{SLOGAN_HTML}</p><p class="portal-description">{esc(portal_description)}</p></div><div class="hero-meta"><span class="hero-tag"><span class="dot"></span> Simulation only</span><span class="hero-role">{esc(institution)}</span></div></div>',unsafe_allow_html=True)
     flash()
     if role=="Lender" and (lender_profile.empty or lender_profile.iloc[0].status=="Pending review"):
         st.warning("Partner onboarding is pending. OurAdmin must activate your institution before you can see enquiries.")

@@ -1,10 +1,11 @@
 """Public product page, with an illustrative, read-only workspace preview."""
 import streamlit as st
+from branding import DESCRIPTION_HTML, SLOGAN_HTML
 
-BRAND = """
+BRAND = f"""
 <div class="rf-public-brand">
   <div class="auth-mark" aria-hidden="true">RF</div>
-  <div><strong>Raahi<span>Fin</span></strong><small>Transport finance</small></div>
+  <div class="rf-public-brand-copy"><strong>Raahi<span>Fin</span></strong><small>{DESCRIPTION_HTML}</small><em class="rf-public-brand-slogan">{SLOGAN_HTML}</em></div>
 </div>
 """.strip()
 
@@ -16,18 +17,17 @@ NAV = """
 </nav>
 """.strip()
 
-LANDING = """
+LANDING = f"""
 <div class="rf-public-content" id="rf-top">
 <div class="rf-hero-layout">
 <section class="rf-public-hero" aria-labelledby="rf-intro">
-  <p class="rf-public-kicker">Trip expenses &amp; transport finance</p>
+  <p class="rf-public-kicker">{DESCRIPTION_HTML}</p>
   <h1 id="rf-intro">Financial clarity for every trip.<span>Confidence for every mile.</span></h1>
   <p class="rf-hero-description">Give drivers access to <strong>emergency funds</strong>, keep transport expenses transparent, and turn your fleet's operating history into smarter financial decisions.</p>
   <div class="rf-hero-actions">
     <a class="rf-primary-link" href="#rf-platform" target="_self">Explore the platform <span aria-hidden="true">↓</span></a>
     <a class="rf-secondary-link" href="#rf-flow" target="_self">See how it works <span aria-hidden="true">→</span></a>
   </div>
-  <p class="rf-public-slogan">Har safar ka financial saathi.</p>
 </section>
 <section class="rf-showcase" aria-label="Illustrative RaahiFin workspace preview">
   <div class="rf-window">
@@ -70,24 +70,24 @@ LANDING = """
   <div class="rf-showcase-note">Illustrative dashboard and wallet flow. No real payments or live business records.</div>
 </section>
 </div>
-<section class="rf-public-section rf-platform-section" id="rf-platform" aria-labelledby="rf-phases">
-  <div class="rf-public-heading"><h2 id="rf-phases">Finance that grows with your fleet.</h2><p>Three connected product phases, built around a single trip-to-finance workflow.</p></div>
+<section class="rf-public-section rf-platform-section" id="rf-platform" aria-labelledby="rf-capabilities">
+  <div class="rf-public-heading"><h2 id="rf-capabilities">Finance that grows with your fleet.</h2><p>Manage every trip, understand your costs and access financing through connected tools.</p></div>
   <div class="rf-phase-grid">
     <article class="rf-phase rf-phase-expense">
       <div class="rf-phase-visual rf-visual-wallet"><div><span>Trip balance</span><strong>₹12,500</strong></div><div class="rf-phase-wallet-bar"><i></i></div><small>Advance · Spending · Available</small></div>
-      <span class="rf-phase-label">Phase 1</span><h3>Fleet Expense Management</h3>
+      <h3>Fleet Expense Management</h3>
       <p>Digitise trip budgets, record routine and unbilled expenses, review supporting proof and approve emergency funding or self-funded claims.</p>
       <ul><li>Trip wallet &amp; expense tracking</li><li>OCR, QR and proof-based approvals</li><li>Payment history &amp; reconciliation</li></ul>
     </article>
     <article class="rf-phase rf-phase-intelligence">
       <div class="rf-phase-visual rf-visual-spend"><div><span>Spend patterns</span><strong>Cost per km</strong></div><div class="rf-mini-chart" aria-label="Illustrative cost comparison"><i style="--height:44%"></i><i style="--height:67%"></i><i style="--height:50%"></i><i style="--height:83%"></i><i style="--height:59%"></i><i style="--height:100%"></i><i style="--height:70%"></i></div><small>Compare routes, drivers and vehicles</small></div>
-      <span class="rf-phase-label">Phase 2</span><h3>Fleet Financial Intelligence</h3>
+      <h3>Fleet Financial Intelligence</h3>
       <p>Find unusual spending, understand merchant relationships and estimate the cost of the next trip using comparable trip history.</p>
       <ul><li>Risk signals &amp; expense exceptions</li><li>Fleet, driver &amp; merchant intelligence</li><li>Predictive trip budgeting</li></ul>
     </article>
     <article class="rf-phase rf-phase-finance">
       <div class="rf-phase-visual rf-visual-finance"><div><span>Credit readiness</span><strong>72<span class="rf-score-denom"> / 100</span></strong></div><div class="rf-credit-meter"><i></i></div><small>Indicative operating-data profile</small></div>
-      <span class="rf-phase-label">Phase 3</span><h3>Fleet Embedded Finance</h3>
+      <h3>Fleet Embedded Finance</h3>
       <p>Use operating history to build an indicative fleet credit profile and submit consented financing enquiries to onboarded financial partners.</p>
       <ul><li>Working capital &amp; fuel credit</li><li>Freight invoice bill discounting</li><li>Partner enquiry, offer &amp; repayment tracking</li></ul>
     </article>
@@ -127,7 +127,7 @@ LANDING = """
   </div>
   <div class="rf-trust-note"><b>Transparent by design.</b><span>Payment and lending workflows are simulated. Document extraction and risk signals support manual review, not proof of authenticity. Financing enquiries can be routed to onboarded partners through a dedicated lender workspace; all financing terms and decisions are illustrative.</span></div>
 </section>
-<footer class="rf-public-footer"><div><strong>RaahiFin</strong><span>Har safar ka financial saathi.</span></div><nav aria-label="Footer navigation"><a href="#rf-platform" target="_self">Platform</a><a href="#rf-flow" target="_self">How it works</a><a href="#rf-top" target="_self">Back to top ↑</a></nav><small>Proof of concept · Fictional business data · No regulated payment or lending service.</small></footer>
+<footer class="rf-public-footer"><div><strong>RaahiFin</strong></div><nav aria-label="Footer navigation"><a href="#rf-platform" target="_self">Platform</a><a href="#rf-flow" target="_self">How it works</a><a href="#rf-top" target="_self">Back to top ↑</a></nav></footer>
 </div>
 """.strip()
 
@@ -135,7 +135,7 @@ LANDING = """
 def render_landing(open_auth):
     with st.container(key="public_landing"):
         with st.container(key="public_nav"):
-            brand, nav, login, signup = st.columns([2.7,4.6,1.1,1.65],vertical_alignment="center")
+            brand, nav, login, signup = st.columns([3.4,3.9,1.1,1.65],vertical_alignment="center")
             with brand:
                 st.markdown(BRAND,unsafe_allow_html=True)
             with nav:

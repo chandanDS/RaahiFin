@@ -10,13 +10,15 @@ from PIL import Image, ImageDraw, ImageFont
 import data as db
 import intelligence as ai
 import ledger_intelligence as li
+import approval_queue as aq
 import auth
 import lending as lf
 from lending_portal import render_portal, owner_pipeline
 from proofs import EXTENSIONS
 from landing import render_landing
+from branding import DESCRIPTION, DESCRIPTION_HTML, SLOGAN_HTML, PAGE_TITLE
 
-st.set_page_config(page_title="RaahiFin | Trip expenses & transport finance",page_icon="🚚",layout="wide",initial_sidebar_state="collapsed")
+st.set_page_config(page_title=PAGE_TITLE,page_icon="🚚",layout="wide",initial_sidebar_state="collapsed")
 # Keep the visual system separate from the transaction and intelligence modules.
 st.markdown("<style>"+Path(__file__).with_name("ui.css").read_text(encoding="utf-8")+"</style>",unsafe_allow_html=True)
 
@@ -36,9 +38,9 @@ def page_heading(title,subtitle=""):
     st.markdown(f'<div class="page-heading"><h2>{esc(title)}</h2>'+ (f'<p>{esc(subtitle)}</p>' if subtitle else '')+'</div>',unsafe_allow_html=True)
 
 # Display-only components. Inputs, callbacks, validation, and DB writes remain native Streamlit.
-HIGHLIGHTS={"Available trip balance","Available balance","Monthly EMI","Immediate net proceeds","Monthly revenue","Predicted spend","Recommended trip budget","Money released","Recorded trip cost","Ready to close","Residual wallet balance","Total trip cost","Active wallet balance","Settled payments","Credit readiness"}
-WARNINGS={"Open requests","Open","Open value","Open flagged requests","Review-required merchants","Merchants to review","Spend at merchants to review","Over-budget trips","Emergency requests","Self-funded claims","Pending reimbursement","Awaiting reimbursement","Action required"}
-DANGERS={"High risk","High-risk exposure","High-risk share","High-risk claims","Flagged high risk","High-risk emergency requests","Rejected claims"}
+HIGHLIGHTS={"Available trip balance","Available balance","Monthly EMI","Immediate net proceeds","Monthly revenue","Predicted spend","Recommended trip budget","Money released","Recorded trip cost","Ready to close","Residual wallet balance","Total trip cost","Active wallet balance","Settled payments","Credit readiness","Approved requests","Approved claims","Reimbursed amount"}
+WARNINGS={"Open requests","Open","Open value","Open flagged requests","Review-required merchants","Merchants to review","Spend at merchants to review","Over-budget trips","Emergency requests","Self-funded claims","Pending reimbursement","Awaiting reimbursement","Action required","Open claims"}
+DANGERS={"High risk","High-risk exposure","High-risk share","High-risk claims","Flagged high risk","High-risk emergency requests","Rejected claims","Rejected requests"}
 def metric_row(items):
     cards=[]
     for label,value,detail in items:
@@ -178,8 +180,8 @@ def login_page():
     with st.container(key="auth_screen"):
         st.button("← Back to home",key="auth_back_home",on_click=return_home)
         with st.container(border=False,key="auth_form"):
-            st.markdown("""
-            <div class="auth-brand"><div class="auth-mark">RF</div><div><h1 class="auth-name">RaahiFin</h1><p class="auth-tagline">Trip expenses &amp; transport finance</p><p class="brand-slogan">Har safar ka financial saathi.</p></div></div>
+            st.markdown(f"""
+            <div class="auth-brand"><div class="auth-mark">RF</div><div><h1 class="auth-name">RaahiFin</h1><p class="auth-tagline">{DESCRIPTION_HTML}</p><p class="brand-slogan">{SLOGAN_HTML}</p></div></div>
             """,unsafe_allow_html=True)
             mode=st.segmented_control("Account",["Login","Create account"],default=st.session_state.get("auth_entry_mode","Login"),key="auth_mode",label_visibility="collapsed",width="stretch") or "Login"
             if mode=="Create account":
@@ -251,14 +253,14 @@ my_payments=payments[payments.trip_id.isin(my_trip_ids)]
 my_reimbursements=reimbursements[reimbursements.trip_id.isin(my_trip_ids)]
 my_pending=my_requests[my_requests.status.isin(["Pending","Held"])]
 driver_trip_id=None
-hero_subtitle="Trip expenses & transport finance"
+hero_subtitle=DESCRIPTION
 head,logout=st.columns([5,1],vertical_alignment="center")
 with head:
     st.markdown(f'<div class="top-account"><div class="top-logo">RF</div><div><b>{esc(company["name"])}</b><span>{esc(account["display_name"])} · {esc(account["username"])}</span></div><div class="top-role">{esc(role)}</div></div>',unsafe_allow_html=True)
 with logout:
     if st.button("Log out",key="logout",width="stretch"):
         st.session_state.clear();st.rerun()
-st.markdown(f'<div class="hero"><div class="hero-main"><h1>RaahiFin</h1><p>{esc(hero_subtitle)}</p><p class="brand-slogan">Har safar ka financial saathi.</p></div><div class="hero-meta"><span class="hero-tag"><span class="dot"></span> Simulation mode · Illustrative data</span><span class="hero-role">{esc(role)} · {esc(owner_id)}</span></div></div>',unsafe_allow_html=True)
+st.markdown(f'<div class="hero"><div class="hero-main"><h1>RaahiFin</h1><p>{esc(hero_subtitle)}</p><p class="brand-slogan">{SLOGAN_HTML}</p></div><div class="hero-meta"><span class="hero-tag"><span class="dot"></span> Simulation mode · Illustrative data</span><span class="hero-role">{esc(role)} · {esc(owner_id)}</span></div></div>',unsafe_allow_html=True)
 if role=="Driver" and not my_active.empty:
     driver_trip_id=st.selectbox("My active trip",my_active.id.tolist(),format_func=lambda x:tmap[x],key="my_active_trip")
 if "flash" in st.session_state: st.success(st.session_state.pop("flash"))
@@ -538,19 +540,28 @@ def driver_workspace():
             if st.button("Submit emergency request",type="primary",width="stretch",key="submit_em"):
                 handle(lambda:db.submit_request(tid,merchant,cat,amount,reason,actual_inv,doc_hash,extracted,score,checks,raw,qrraw,owner_id=owner_id,driver_id=driver_id,documents=upload_payload(extra_files)),"Emergency request submitted")
 
+def approval_queue_breakdown(records,selected):
+    counts=aq.queue_counts(records)
+    items="".join(f'<span class="queue-count {"queue-current" if stage==selected else ""}"><b>{esc(stage)}</b><strong>{count:,}</strong></span>' for stage,count in counts.items())
+    st.markdown(f'<div class="queue-breakdown" aria-label="All status totals">{items}</div>',unsafe_allow_html=True)
+
 def approval_center():
     page_heading("Emergency approval centre","Review evidence, assess risk and approve or hold a simulated payment.")
     with st.container(border=True,key="approvals_filters"):
         fc1,fc2=st.columns([1.5,1])
-        with fc1:filter_status=st.segmented_control("Request queue",["Open","Approved","Rejected","All"],default="Open",key="approval_stage")
+        with fc1:filter_status=st.segmented_control("Request queue",list(aq.QUEUE_STAGES),default="Open",key="approval_stage") or "Open"
         with fc2:sort=st.selectbox("Prioritize by",["Highest risk","Highest amount","Most recent"],key="approval_sort")
-    view=pending if filter_status=="Open" else requests if filter_status=="All" else requests[requests.status==filter_status]
-    if view.empty:st.success("No requests in this queue.");return
+        approval_queue_breakdown(requests,filter_status)
+    view=aq.queue_view(requests,filter_status)
+    summary=aq.emergency_summary(view,payments)
+    metric_row([(f"{filter_status} requests",summary["count"],"Pending + held" if filter_status=="Open" else "Matching selected queue"),
+                ("Requested amount",money(summary["requested"]),"Sum of requests in this queue"),
+                ("High risk",summary["high_risk"],"Risk score 60 or above in this queue"),
+                ("Settled payments",money(summary["settled"]),"Simulated payments linked to these requests")])
+    if view.empty:st.info(f"No {filter_status.lower()} requests in this queue.");return
     sortcol={"Highest risk":"risk","Highest amount":"amount","Most recent":"created_at"}[sort]
-    view=view.sort_values(sortcol,ascending=False)
-    metric_row([("Open",len(pending),None),("Open value",money(pending.amount.sum()),None),("High risk",(pending.risk>=60).sum(),None),("Settled payments",money(payments.amount.sum()),None)])
-    view=view.assign(risk_band=view.risk.map(risk_level))
-    table(view,["id","driver","plate","category","merchant","amount","risk","risk_band","status"],["amount"])
+    view=view.sort_values(sortcol,ascending=False).assign(risk_band=lambda f:f.risk.map(risk_level))
+    table(view,["id","driver","plate","category","merchant","amount","risk","risk_band","status"],["amount"],key="approval_queue_table")
     rid=st.selectbox("Review request",view.id.tolist(),format_func=lambda x:f"{x} · {view.set_index('id').loc[x,'driver']} · {money(view.set_index('id').loc[x,'amount'])}",key="review_request")
     r=view.set_index("id").loc[rid]
     a,b=st.columns([1,1])
@@ -598,12 +609,16 @@ def approval_center():
 
 def reimbursement_center():
     page_heading("Self-funded reimbursement centre","Review the driver's expense evidence before reimbursing their personal outlay. Reimbursement does not add to the trip wallet.")
-    metric_row([("Pending reimbursement",money(pending_reimbursements.amount.sum()),f"{len(pending_reimbursements)} open claims"),("Reimbursed",money(reimbursements.loc[reimbursements.status=="Approved","amount"].sum()),"Simulated bank transfers"),("Rejected claims",len(reimbursements[reimbursements.status=="Rejected"]),None)])
     with st.container(border=True,key="reimbursement_filters"):
-        status=st.selectbox("Reimbursement status",["Open","Approved","Rejected","All"],key="rb_status")
-    view=pending_reimbursements if status=="Open" else reimbursements if status=="All" else reimbursements[reimbursements.status==status]
-    if view.empty:st.info("No self-funded claims in this queue.");return
-    table(view,["expense_id","trip_id","driver","category","merchant","amount","status","reference","review_note"],["amount"])
+        status=st.selectbox("Reimbursement status",list(aq.QUEUE_STAGES),key="rb_status")
+        approval_queue_breakdown(reimbursements,status)
+    view=aq.queue_view(reimbursements,status)
+    summary=aq.reimbursement_summary(view)
+    metric_row([(f"{status} claims",summary["count"],"Pending + held" if status=="Open" else "Matching selected queue"),
+                ("Claimed amount",money(summary["claimed"]),"Sum of claims in this queue"),
+                ("Reimbursed amount",money(summary["reimbursed"]),"Simulated bank transfers for these claims")])
+    if view.empty:st.info(f"No {status.lower()} self-funded claims in this queue.");return
+    table(view,["expense_id","trip_id","driver","category","merchant","amount","status","reference","review_note"],["amount"],key="reimbursement_queue_table")
     eid=st.selectbox("Review self-funded expense",view.expense_id.tolist(),key="rb_select")
     rb=view.set_index("expense_id").loc[eid]
     a,b=st.columns(2)
@@ -630,9 +645,6 @@ def reimbursement_center():
 
 def approvals_workspace():
     page_heading("Approvals","One work queue for emergency funds and driver-paid expense claims.")
-    metric_row([("Emergency requests",len(pending),money(pending.amount.sum())+" requested"),
-                ("Self-funded claims",len(pending_reimbursements),money(pending_reimbursements.amount.sum())+" awaiting review"),
-                ("High-risk emergency requests",int(pending.risk.ge(60).sum()),"Review evidence first")])
     approval_type=st.segmented_control("Approval type",["Emergency funding","Self-funded claims"],default="Emergency funding",key="approval_type") or "Emergency funding"
     if approval_type=="Emergency funding":approval_center()
     else:reimbursement_center()
