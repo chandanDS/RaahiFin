@@ -74,6 +74,25 @@ class VisualThemeTests(unittest.TestCase):
         self.assertIn("button:disabled",CSS)
         self.assertNotIn("font-size:0",CSS)
 
+    def test_tab_cards_have_separate_surfaces_and_spacing(self):
+        # Major phases and all native subtabs share a card-based hierarchy.
+        nav=CSS[CSS.index("/* Native tab groups"):CSS.index("/* Section hierarchy.")]
+        self.assertIn("gap:12px!important",nav)
+        self.assertIn("flex-wrap:wrap!important",nav)
+        self.assertIn("background:#f8fafb!important",nav)
+        self.assertIn("border:1px solid #c8d6db!important",nav)
+        self.assertIn("padding-top:24px!important",nav)
+        phase=CSS[CSS.index("/* Top-level tabs"):CSS.index("/* Keep the brand")]
+        self.assertIn("gap:18px!important",phase)
+        self.assertIn("min-height:82px!important",phase)
+        self.assertIn("background:var(--phase-surface)!important",phase)
+        self.assertIn("background:var(--phase-accent)!important",phase)
+        for fg,bg in [("#ffffff","#075e58"),("#ffffff","#28557e"),
+                      ("#ffffff","#604582"),("#ffffff","#40566c"),
+                      ("#374c58","#f8fafb"),("#192a32","#e4f1ee"),
+                      ("#192a32","#e7eef6"),("#192a32","#eee8f6")]:
+            self.assertGreaterEqual(contrast(fg,bg),4.5,(fg,bg))
+
     def test_audit_reference_uses_column_access_not_pandas_item_method(self):
         app=(ROOT/"app.py").read_text(encoding="utf-8")
         self.assertIn('ev["item"]',app)

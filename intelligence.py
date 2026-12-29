@@ -157,7 +157,7 @@ def merchant_review_summary(merchants,expenses,requests):
     return m
 
 def intelligence_scope(trips,expenses,requests,*,vehicle_id=None,driver_id=None):
-    """Use trip IDs to keep every intelligence measure in the same selected scope."""
+    """Use trip IDs to keep financial analytics measures in the same selected scope."""
     t=trips.copy()
     if vehicle_id is not None:
         t=t[t.vehicle_id.eq(vehicle_id)]

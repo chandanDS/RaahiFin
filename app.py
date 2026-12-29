@@ -934,9 +934,9 @@ def financial_overview(trips,expenses,requests,scope_mode):
     cost_km=completed.spent.sum()/completed.km.sum() if completed.km.sum()>0 else None
     over=trips[trips.spent>trips.budget+trips.emergency_funding]
     metric_row([("Recorded expenses",money(e.amount.sum()),None),("Completed-trip cost/km",f"₹{cost_km:.2f}" if cost_km is not None else "—","Completed trips only"),("Over-budget trips",len(over),None),("High-risk claims",(r.risk>=60).sum(),"Emergency requests")])
-    st.caption("All figures on this tab use trips starting in the selected reporting period. The other Intelligence tabs use the vehicle/driver selection and all its history.")
+    st.caption("All figures and exports on this tab use the selected vehicles or drivers and trip-start reporting period. Other intelligence tabs use the full history of your transport business and their own controls.")
     if trips.empty:
-        st.info("No trips match this vehicle or driver and reporting period. Choose another period or change the intelligence filter.")
+        st.info("No trips match this vehicle or driver and reporting period. Choose another period or change the Financial Analytics filter.")
         return
     if scope_mode in ("Fleet details","Driver details"):
         is_vehicle=scope_mode=="Fleet details"
@@ -1043,7 +1043,7 @@ def fraud(trips,expenses,requests,reference_trips,reference_expenses):
         cat=st.selectbox("Expense type",["All categories"]+db.CATEGORIES,key="outlier_category")
         view=out if cat=="All categories" else out[out.category==cat]
         metric_row([("Expenses to check",len(view),"Above the historical high-end amount"),("Amount above usual",money(view.extra_amount.sum()),"Difference, not confirmed savings")])
-        st.caption("Usual high-end amount: roughly 95 out of every 100 past completed-trip expenses in that category across your transport business were at or below this amount. The benchmark uses business-wide history (at least 20 past expenses per category); the list below shows only your selected vehicles or drivers. Long journeys, higher prices or major repairs can legitimately cost more.")
+        st.caption("Usual high-end amount: roughly 95 out of every 100 past completed-trip expenses in that category across your transport business were at or below this amount. The benchmark uses business-wide history (at least 20 past expenses per category); the list below shows expenses across your transport business, with the expense-type filter applied. Long journeys, higher prices or major repairs can legitimately cost more.")
         if view.empty:st.info("No high-cost expenses found for this selection, or there is not enough past data.")
         else:
             top=view.iloc[0]
@@ -1095,7 +1095,7 @@ def predictive_budget(trips,scope_label,scope_key,selected_vehicle=None):
     with st.container(border=True,key="past_trip_insights"):
         section("What did similar past trips cost?",f"{scope_label} · Completed trips near the planned distance (within 20%)")
         if history["count"]==0:
-            st.info("No comparable completed trips in your current selection. Use the budget estimate above and check actual rates; RaahiFin will learn from more recorded trips.")
+            st.info("No comparable completed trips in your transport business history. Use the budget estimate above and check actual rates; RaahiFin will learn from more recorded trips.")
             return
         sample=history["trips"]; count=history["count"]
         st.caption(f"Comparing {count} completed {'trip' if count==1 else 'trips'} · {history['match']}. Recorded expenses are illustrative, not today’s market prices.")
@@ -1121,7 +1121,7 @@ def predictive_budget(trips,scope_label,scope_key,selected_vehicle=None):
         shown=recent[["id","start_date","plate","driver","route","km","spent","funded"]].rename(columns={"id":"Trip ID","start_date":"Started","plate":"Vehicle","driver":"Driver","route":"Route","km":"Distance (km)","spent":"Actual spend","funded":"Total funding"})
         table(shown,moneycols=["Actual spend","Total funding"],key="comparable_trip_table")
         download(shown,"Export comparable trip examples","comparable_trips_csv")
-        st.caption("The comparison uses completed trips in your current selection, prioritizing the same direction and similar distance; when fewer than three match, other similar-distance routes may be used. Different mileage, payloads, fuel prices and repairs can change the next trip's cost.")
+        st.caption("The comparison uses completed trips across your transport business, prioritizing the same direction and similar distance; when fewer than three match, other similar-distance routes may be used. Different mileage, payloads, fuel prices and repairs can change the next trip's cost.")
 
 def merchant_intelligence(merchants,expenses,requests):
     page_heading("Merchant intelligence · Know where your money goes","Review fuel stations, garages, tyre shops and other merchants used by your transport business.")
@@ -1175,44 +1175,44 @@ def merchant_intelligence(merchants,expenses,requests):
             table(r.head(10),["id","driver","category","amount","status","risk"],["amount"])
     st.caption("Directory flags and historical risk scores are synthetic. The app does not check GST registration, bank account ownership, or live merchant payment history.")
 
+def financial_analytics_workspace():
+    with st.container(border=True,key="intelligence_scope"):
+        section("Analyze your transport business")
+        choice,detail=st.columns([1.1,1])
+        with choice:
+            scope_mode=st.segmented_control("View financial analytics by",["All","Fleet details","Driver details"],default="All",key="intelligence_scope_mode",width="stretch") or "All"
+        vehicle_id=None; selected_driver_id=None
+        scope_label="All vehicles and drivers"
+        with detail:
+            if scope_mode=="Fleet details":
+                vlabels={x.id:f"{x.plate} · {x.kind} ({x.id})" for x in vehicles.itertuples()}
+                vid=st.selectbox("Select fleet vehicle",["All vehicles"]+vehicles.id.tolist(),format_func=lambda x:vlabels.get(x,x),key="intelligence_vehicle")
+                if vid!="All vehicles":
+                    vehicle_id=vid;scope_label=f"Vehicle: {vehicles.set_index('id').loc[vid,'plate']}"
+                else:scope_label="All fleet vehicles"
+            elif scope_mode=="Driver details":
+                dlabels={x.id:f"{x.name} · {x.id}" for x in drivers.itertuples()}
+                did=st.selectbox("Select driver",["All drivers"]+drivers.id.tolist(),format_func=lambda x:dlabels.get(x,x),key="intelligence_driver")
+                if did!="All drivers":
+                    selected_driver_id=did;scope_label="Driver: "+dlabels[did]
+                else:scope_label="All drivers"
+            else:
+                st.markdown('<div class="all-scope-label"><span>Selection</span><b>All vehicles and drivers</b></div>',unsafe_allow_html=True)
+        it,ie,ir=ai.intelligence_scope(trips,expenses,requests,vehicle_id=vehicle_id,driver_id=selected_driver_id)
+        st.markdown(f'<div class="intelligence-context"><strong>{esc(scope_label)}</strong><span>{len(it):,} trips</span><span>{it.vehicle_id.nunique():,} vehicles with trips</span><span>{it.driver_id.nunique():,} drivers with trips</span><span>{int(it.status.eq("Completed").sum()):,} completed trips</span></div>',unsafe_allow_html=True)
+        st.caption("Applies only to Financial Analytics and its exports. Fraud & anomalies, Predictive budgeting and Merchant intelligence use your complete transport business history and their own controls.")
+    financial_overview(it,ie,ir,scope_mode)
+
 with phase2, st.container(key="intelligence_workspace"):
     if role=="Driver":driver_workspace()
     else:
-        with st.container(border=True,key="intelligence_scope"):
-            section("Analyze your transport business")
-            choice,detail=st.columns([1.1,1])
-            with choice:
-                scope_mode=st.segmented_control("View intelligence by",["All","Fleet details","Driver details"],default="All",key="intelligence_scope_mode",width="stretch") or "All"
-            vehicle_id=None; selected_driver_id=None; selected_vehicle=None
-            scope_label="All vehicles and drivers";scope_key="all"
-            with detail:
-                if scope_mode=="Fleet details":
-                    vlabels={x.id:f"{x.plate} · {x.kind} ({x.id})" for x in vehicles.itertuples()}
-                    vid=st.selectbox("Select fleet vehicle",["All vehicles"]+vehicles.id.tolist(),format_func=lambda x:vlabels.get(x,x),key="intelligence_vehicle")
-                    if vid!="All vehicles":
-                        vehicle_id=vid;selected_vehicle=vehicles.set_index("id").loc[vid]
-                        scope_label=f"Vehicle: {selected_vehicle.plate}";scope_key="vehicle_"+vid
-                    else:scope_label="All fleet vehicles"
-                elif scope_mode=="Driver details":
-                    dlabels={x.id:f"{x.name} · {x.id}" for x in drivers.itertuples()}
-                    did=st.selectbox("Select driver",["All drivers"]+drivers.id.tolist(),format_func=lambda x:dlabels.get(x,x),key="intelligence_driver")
-                    if did!="All drivers":
-                        selected_driver_id=did;scope_label="Driver: "+dlabels[did];scope_key="driver_"+did
-                    else:scope_label="All drivers"
-                else:
-                    st.markdown('<div class="all-scope-label"><span>Selection</span><b>All vehicles and drivers</b></div>',unsafe_allow_html=True)
-            it,ie,ir=ai.intelligence_scope(trips,expenses,requests,vehicle_id=vehicle_id,driver_id=selected_driver_id)
-            st.markdown(f'<div class="intelligence-context"><strong>{esc(scope_label)}</strong><span>{len(it):,} trips</span><span>{it.vehicle_id.nunique():,} vehicles with trips</span><span>{it.driver_id.nunique():,} drivers with trips</span><span>{int(it.status.eq("Completed").sum()):,} completed trips</span></div>',unsafe_allow_html=True)
-            st.caption("This selection applies to all Financial Intelligence tabs and their exports. Expense warnings use a clearly labelled business-wide historical reference. Expense Management and Embedded Finance are unchanged.")
-        im=merchants
-        if vehicle_id is not None or selected_driver_id is not None:
-            used=set(ie.merchant_id.dropna())|set(ir.merchant_id.dropna())
-            im=merchants[merchants.id.isin(used)]
         t=st.tabs(["Financial analytics","Fraud & anomalies","Predictive budgeting","Merchant intelligence"])
-        with t[0]:financial_overview(it,ie,ir,scope_mode)
-        with t[1]:fraud(it,ie,ir,trips,expenses)
-        with t[2]:predictive_budget(it,scope_label,scope_key,selected_vehicle)
-        with t[3]:merchant_intelligence(im,ie,ir)
+        # Entity/reporting selections are deliberately local to the first tab.
+        # The remaining tabs receive the original owner-scoped business records.
+        with t[0]:financial_analytics_workspace()
+        with t[1]:fraud(trips,expenses,requests,trips,expenses)
+        with t[2]:predictive_budget(trips,"All vehicles and drivers","all")
+        with t[3]:merchant_intelligence(merchants,expenses,requests)
 
 def credit():
     page_heading("Alternative fleet credit profile","Indicative operational readiness score. Not a bureau score, eligibility decision or lending offer.")
