@@ -1,0 +1,46 @@
+[theme]
+base = "light"
+primaryColor = "#08756E"
+backgroundColor = "#F4F7FA"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#162C43"
+font = "Inter, sans-serif"
+headingFont = "Inter, sans-serif"
+baseFontSize = 17
+baseFontWeight = 400
+headingFontWeights = [700, 700, 700, 700, 700, 700]
+dataframeHeaderBackgroundColor = "#E8EFF4"
+borderColor = "#CBD7E1"
+showWidgetBorder = true
+chartCategoricalColors = ["#087F78", "#376EAE", "#D19A46", "#193C59", "#7558AA", "#91A8BA", "#B44050"]
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/Inter-Regular.woff"
+weight = "400"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/Inter-Bold.woff"
+weight = "700"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/Inter-Italic.woff"
+weight = "400"
+style = "italic"
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/Inter-BoldItalic.woff"
+weight = "700"
+style = "italic"
+
+[server]
+enableStaticServing = true
+maxUploadSize = 25
+
+[browser]
+gatherUsageStats = false
