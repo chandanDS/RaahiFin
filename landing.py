@@ -21,7 +21,7 @@ LANDING = """
 <div class="rf-hero-layout">
 <section class="rf-public-hero" aria-labelledby="rf-intro">
   <p class="rf-public-kicker">Trip expenses &amp; transport finance</p>
-  <h1 id="rf-intro">Financial clarity for every trip.<br><span>Confidence for every mile.</span></h1>
+  <h1 id="rf-intro">Financial clarity for every trip.<span>Confidence for every mile.</span></h1>
   <p class="rf-hero-description">Give drivers access to <strong>emergency funds</strong>, keep transport expenses transparent, and turn your fleet's operating history into smarter financial decisions.</p>
   <div class="rf-hero-actions">
     <a class="rf-primary-link" href="#rf-platform" target="_self">Explore the platform <span aria-hidden="true">↓</span></a>

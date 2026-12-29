@@ -100,7 +100,7 @@ def plot(fig,height=315,key=None):
         if hasattr(fig.layout,"yaxis") and fig.layout.yaxis.tickprefix=="₹":fig.update_yaxes(hoverformat=",.0f")
     st.plotly_chart(fig,width="stretch",config={"displayModeBar":False,"responsive":True},key=key)
 
-COLUMN_LABELS={"id":"ID","plate":"Vehicle","risk":"Risk / 100","risk_band":"Risk band","upi":"UPI ID","method":"Payment method","km":"Distance (km)","cost_per_km":"Cost / km","fleet_avg":"Fleet avg. / km","avg_risk":"Avg. risk","variance_pct":"Variance %","p95":"95th percentile","created_at":"Created at","start_date":"Start date","expense_date":"Expense date","tenure":"Tenure (days)","readiness":"Closure readiness","open_requests":"Open emergency requests","open_claims":"Open self-funded claims","related_item":"Related request / expense","performed_by":"Performed by","wallet_spent":"Company-funded spend","balance":"Residual wallet balance","total_funds":"Total allocated funds"}
+COLUMN_LABELS={"id":"ID","plate":"Vehicle","risk":"Risk / 100","risk_band":"Risk band","upi":"UPI ID","method":"Payment method","km":"Distance (km)","cost_per_km":"Cost / km","fleet_avg":"Fleet avg. / km","avg_risk":"Avg. risk","variance_pct":"Variance %","p95":"95th percentile","created_at":"Created at","start_date":"Start date","expense_date":"Expense date","tenure":"Tenure (days)","readiness":"Closure readiness","open_requests":"Open emergency requests","open_claims":"Open self-funded claims","related_item":"Related request / expense","related_record":"Related record","related_reference":"Record reference","link_status":"Record link","activity_detail":"Activity detail","performed_by":"Performed by","wallet_spent":"Company-funded spend","balance":"Residual wallet balance","total_funds":"Total allocated funds"}
 def table(df,cols=None,moneycols=(),key=None):
     df=df.copy() if cols is None else df[cols].copy()
     cfg={x:COLUMN_LABELS.get(x,x.replace("_"," ").title()) for x in df.columns}
@@ -824,30 +824,61 @@ def reconciliation_ledger(scoped,all_payments):
 def audit_ledger(scoped,start,end,restricted):
     section("Audit trail — who did what, and when","An operational activity log, not a payment or expense ledger. Use it to trace submissions, approval/hold/rejection decisions, recorded expenses, reimbursement reviews, trip allocation and closure.")
     a=db.query("SELECT * FROM audit WHERE owner_id=? ORDER BY created_at DESC",(owner_id,))
-    a=li.audit_events(a,trips,requests,expenses,payments,drivers)
+    # Only owner-scoped business records; never fetch password hashes, other
+    # companies' records, or lender-only information for this display.
+    applications=db.query("SELECT id,product,amount,status FROM applications WHERE owner_id=?",(owner_id,))
+    account_records=db.query("SELECT username,display_name,role,driver_id FROM accounts WHERE owner_id=?",(owner_id,))
+    a=li.audit_events(a,trips,requests,expenses,payments,drivers,reimbursements=reimbursements,applications=applications,accounts=account_records)
     if restricted:a=a[a.trip_id.isin(scoped.id)]
     a=li.date_scope(a,"created_at",start,end)
     with st.container(border=True,key="audit_filters"):
         c1,c2,c3=st.columns(3)
         with c1:kind=st.selectbox("Event type",["All"]+sorted(a.event_type.dropna().unique().tolist()),key="ledger_audit_kind")
         with c2:actor=st.selectbox("Performed by",["All"]+sorted(a.performed_by.dropna().unique().tolist()),key="ledger_audit_actor")
-        with c3:q=st.text_input("Search activity",placeholder="Action, item ID, note, trip or actor",key="ledger_audit_search")
+        with c3:q=st.text_input("Search activity",placeholder="Record, ID, driver, route, actor or activity",key="ledger_audit_search")
     if kind!="All":a=a[a.event_type.eq(kind)]
     if actor!="All":a=a[a.performed_by.eq(actor)]
-    a=li.transaction_search(a,q,["action","item","detail","trip_id","actor","performed_by"])
+    a=li.transaction_search(a,q,["action","item","detail","related_record","related_reference","record_type","link_status","trip_id","vehicle","driver","route","related_party","actor","performed_by","payment_reference"])
     metric_row([("Recorded events",len(a),"Matching activity"),("Emergency decisions",int(a.action.isin(["Approved","Rejected","Held"]).sum()),"Approval / hold / reject"),("Reimbursement reviews",int(a.action.str.startswith("Reimbursement").sum()),"Recorded claim decisions"),("Trips closed",int(a.action.eq("Trip reconciled").sum()),"Recorded close actions")])
     st.caption("Pre-generated historical records do not have a full replayed audit history. Older rows may record a role or driver ID rather than a user login. Company-level events without a linked trip appear when all trip filters are cleared. Lending cases have their own activity trail in Enquiry pipeline.")
     if a.empty:st.info("No recorded audit events match the filters. Submit or review a request, record an expense, or close a trip to generate new activity.");return
-    fields=["created_at","performed_by","action","event_type","item","trip_id","vehicle","detail"]
+    fields=["created_at","performed_by","action","related_record","related_reference","trip_id","vehicle","link_status","activity_detail"]
     table(a,fields,key="ledger_audit_table")
-    download(a[fields],"Export filtered audit history","audit_csv")
-    audit_labels={r.id:f"{r.created_at} · {r.action} · {r.item}" for r in a.itertuples()}
+    # Export the original identifiers, event note and original actor as well
+    # as the resolved current context, without altering the stored audit row.
+    export_fields=["id","owner_id","created_at","actor","performed_by","action","event_type","item","detail",
+                   "related_record","record_type","related_reference","link_status","trip_id","vehicle","driver",
+                   "route","related_party","amount_label","linked_amount","current_status","funding_source","payment_reference","activity_detail"]
+    download(a[export_fields],"Export filtered audit history","audit_csv")
+    audit_labels={r.id:f"{r.created_at} · {r.action} · {r.related_record}"+(f" · {r.related_reference}" if r.related_reference else "") for r in a.itertuples()}
     aid=st.selectbox("Inspect an audit event",a.id.tolist(),format_func=lambda x:audit_labels.get(x,str(x)),key="ledger_audit_detail")
     ev=a.set_index("id").loc[aid]
-    with st.container(border=True):
+    with st.container(border=True,key="audit_activity_record"):
         section("Activity record",ev.action)
-        evidence_fields({"event_id":aid,"recorded_at":ev.created_at,"performed_by":ev.performed_by,"related_record":ev.item,"trip":ev.trip_id or "Company-level / no linked trip","vehicle":ev.vehicle or "Not applicable","event_type":ev.event_type})
-        st.markdown(f"**Recorded detail:** {esc(ev.detail)}")
+        st.markdown(f'<div class="audit-related-record"><small>Related record</small><strong>{esc(ev.related_record)}</strong><span>{esc(ev.link_status)}</span></div>',unsafe_allow_html=True)
+        evidence_fields({"recorded_at":ev.created_at,"performed_by":ev.performed_by,"event_type":ev.event_type})
+        st.markdown(f'<div class="audit-event-note"><b>What happened</b><div>{esc(ev.activity_detail or "No detail was recorded.")}</div></div>',unsafe_allow_html=True)
+        if ev.link_status=="Workspace event":
+            st.info("This is a workspace setup event. No individual trip, expense or payment is associated with it.")
+        elif ev.link_status=="Reference unavailable":
+            st.warning("The original audit reference could not be linked to an available record in this business. The event is preserved; no related details have been assumed.")
+        else:
+            section("Related record details","Current details of the linked business record, which may have changed since the recorded activity.")
+            context={"record_type":ev.record_type,"record_reference":ev.related_reference}
+            if pd.notna(ev.linked_amount) and ev.amount_label:
+                context[ev.amount_label.replace(" ","_").lower()]=fullmoney(ev.linked_amount)
+            if ev.current_status:context["current_status"]=ev.current_status
+            if ev.related_party:context["merchant"]=ev.related_party
+            if ev.funding_source:context["funding_or_payment_method"]=ev.funding_source
+            if ev.payment_reference:context["recorded_reference_(simulated)"]=ev.payment_reference
+            if ev.trip_id:
+                context.update(trip=ev.trip_id,vehicle=ev.vehicle,driver=ev.driver,route=ev.route)
+            else:
+                context["trip"]="Not applicable — business-level record"
+            evidence_fields(context)
+        with st.expander("Original audit reference & technical details",expanded=False):
+            evidence_fields({"audit_event_id":aid,"original_related_item":ev["item"],"original_actor":ev.actor,"original_action":ev.action})
+            st.text(str(ev["detail"]) if pd.notna(ev["detail"]) and str(ev["detail"]).strip() else "No original detail recorded.")
 
 def ledger():
     page_heading("Ledger & reconciliation","Understand money released, expenses incurred, trip settlement and operational accountability.")

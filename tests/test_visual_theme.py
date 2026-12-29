@@ -74,4 +74,28 @@ class VisualThemeTests(unittest.TestCase):
         self.assertIn("button:disabled",CSS)
         self.assertNotIn("font-size:0",CSS)
 
+    def test_audit_reference_uses_column_access_not_pandas_item_method(self):
+        app=(ROOT/"app.py").read_text(encoding="utf-8")
+        self.assertIn('ev["item"]',app)
+        self.assertNotRegex(app,r"\bev\.item\b")
+        self.assertIn("ev.related_record",app)
+
+    def test_brand_banner_has_light_gradient_and_readable_text(self):
+        rule=re.search(r"(?m)^\.hero\{([^}]+)\}",CSS).group(1)
+        self.assertIn("linear-gradient(118deg,#f9fcfb",rule)
+        for bg in ("#f9fcfb","#eaf6f2","#dcefe9","#cceae2"):
+            for fg in ("#192a32","#4b5c65","#075e58"):
+                self.assertGreaterEqual(contrast(fg,bg),4.5,(fg,bg))
+
+    def test_landing_intro_and_preview_are_top_aligned(self):
+        rule=re.search(r"(?m)^\.rf-hero-layout\s*\{([^}]+)\}",CSS).group(1)
+        self.assertIn("align-items:start",rule)
+        self.assertNotIn("align-items:center",rule)
+        for name in ("rf-public-hero","rf-showcase"):
+            rule=re.search(r"(?m)^\."+name+r"\{([^}]+)\}",CSS).group(1)
+            self.assertIn("align-self:start",rule)
+        self.assertIn("@container rf-preview (min-width:621px) and (max-width:840px)",CSS)
+        landing=(ROOT/"landing.py").read_text(encoding="utf-8")
+        self.assertIn("Financial clarity for every trip.<span>Confidence for every mile.</span>",landing)
+
 if __name__=="__main__":unittest.main()
