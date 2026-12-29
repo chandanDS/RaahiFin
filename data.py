@@ -430,14 +430,14 @@ def create_trip(driver,vehicle,origin,dest,km,budget,*,owner_id=DEFAULT_OWNER):
         audit(c,"Trip allocated",tid,f"INR {budget:,.2f}","Transport Owner",owner_id)
         return tid
 
-def close_trip(trip,*,owner_id=DEFAULT_OWNER):
+def close_trip(trip,*,owner_id=DEFAULT_OWNER,actor="Transport Owner"):
     with connect() as c:
         c.execute("BEGIN IMMEDIATE")
         _trip(c,trip,owner_id)
         if c.execute("SELECT 1 FROM requests WHERE trip_id=? AND status IN ('Pending','Held')",(trip,)).fetchone():raise ValueError("Resolve open emergency requests first.")
         if c.execute("SELECT 1 FROM reimbursements rb JOIN expenses e ON e.id=rb.expense_id WHERE e.trip_id=? AND rb.status IN ('Pending','Held')",(trip,)).fetchone():raise ValueError("Resolve open self-funded reimbursements first.")
         c.execute("UPDATE trips SET status='Completed' WHERE id=? AND owner_id=?",(trip,owner_id))
-        audit(c,"Trip reconciled",trip,"Trip closed; residual balance reported (no actual sweep)","Finance",owner_id)
+        audit(c,"Trip reconciled",trip,"Trip closed; residual balance reported (no actual sweep)",actor,owner_id)
 
 def apply_finance(product,amount,tenure,details,*,owner_id=DEFAULT_OWNER):
     if amount<=0 or tenure<=0:raise ValueError("Amount and tenure must be positive.")

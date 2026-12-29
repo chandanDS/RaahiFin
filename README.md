@@ -119,7 +119,7 @@ Python 3.11 or 3.12 recommended. The project uses the dependency versions specif
 
 | Phase | Workspaces |
 |---|---|
-| 1 · Fleet Expense Management | Overview; Trips & budgets; Approvals; Reimbursements; Ledger & reconciliation; Team accounts (driver credentials) |
+| 1 · Fleet Expense Management | Overview; Trips & budgets; Approvals (emergency funding + self-funded claims); Ledger & reconciliation; Team accounts (driver credentials) |
 | 2 · Fleet Financial Intelligence | Financial analytics; Fraud & anomalies; Predictive budgeting; Merchant intelligence |
 | 3 · Fleet Embedded Finance | Fleet credit profile; Finance products; Enquiry pipeline |
 
@@ -208,6 +208,21 @@ The score is a transparent, deterministic operational indicator out of 100; it i
 
 Snapshot at owner consent contains only the business and owner's display name, city, aggregate vehicle/trip counts, recorded spend, unpaid invoices, high-risk request counts and score components. It does not expose driver-level expense evidence or banking credentials. Lenders request additional fictional supporting documents through their assigned case.
 
+## Owner approvals and financial ledger drill-down
+
+The separate Reimbursements tab has been removed. **Approvals** now includes a selector for **Emergency funding** and **Self-funded claims**. All existing reimbursement evidence and approve / hold / reject functions remain available. The selected emergency request uses a high-contrast text-based risk score out of 100, named risk band, thresholds, review guidance and individual findings. It is not a fraud probability.
+
+**Ledger & reconciliation** has shared vehicle, driver, route, trip status and trip ID filters. A shared transaction/event date filter applies to payments, expenses and audit events, but not to lifetime trip settlement. Search, amounts, categories, funding source, merchant, payment method, reimbursement status and activity-specific filters support narrower worklists. Export buttons use filtered rows.
+
+| Workspace | What it measures | What you can inspect |
+|---|---|---|
+| Payment ledger | Recorded emergency releases and approved reimbursements, counted once. Original trip allocations are budgets, not payment events. | Direct merchant payments, wallet top-ups, reimbursements, reference, related request/expense, reason, review note, linked expenses where exact references exist. Charts show purpose and top vehicles receiving funds. |
+| Expense ledger | Booked trip expenses, split between company-funded and self-funded spending. | Cost by category and vehicle, outstanding/approved reimbursements, invoice, merchant, funding source and documents. |
+| Trip reconciliation | Lifetime trip allocation + settled emergency funding − company-funded expenses = residual balance. | Route, driver, vehicle, status, full-lifetime payment/expense/claim histories, total cost, self-funded costs, open items and closure readiness. Completed trips are read-only. Pending/held emergency requests or reimbursement claims block closing. A residual balance is disclosed; no real refund/sweep occurs. |
+| Audit trail | Recorded operational activity (who, what, when), not transaction amounts added together. | Event type, actor, exact related record/trip, action, note and filtered history. Seeded historical transactions do not have a complete replayed audit; new decisions record the owner login, legacy actor labels are retained. Lending cases have separate case activity logs. |
+
+Example: a ₹10,000 initial trip budget plus ₹3,000 settled wallet top-up and ₹8,000 company-funded expenses leaves ₹5,000 in the trip allocation. If the driver personally pays ₹1,000, total booked trip cost is ₹9,000, but wallet balance stays ₹5,000. Reimbursing ₹1,000 records a separate payment, and does not increase expense cost to ₹10,000. All figures are simulated.
+
 ## Evidence processing
 
 - The generated sample route works without OCR, and is clearly marked as synthetic.
@@ -251,6 +266,7 @@ FleetPayAI/
   ui.css                   Shared enterprise typography and responsive visual system
   static/fonts/            Offline Inter WOFF faces and SIL Open Font License
   data.py                  SQLite schema, seeded data, transactions, audit
+  ledger_intelligence.py   Tenant-scoped reporting, payment classification, cost and reconciliation summaries, audit linkage
   auth.py                  Local username/password accounts and tenant binding
   intelligence.py          OCR, QR, rules, budget estimation, credit readiness
   proofs.py                Supporting file validation and metadata
@@ -261,6 +277,7 @@ FleetPayAI/
   tests/test_lending.py    Partner onboarding, consent, routing, scoped access, offer and repayment tests
   tests/test_ui.py          Streamlit login, role and approval workflow
   tests/test_visual_theme.py Offline theme, type scale, contrast, font and source checks
+  tests/test_ledger_intelligence.py Financial summaries, filters, closure readiness and audit linkage
   tests/test_auth_intelligence.py Account and analytics tests
   requirements.txt
   launch_windows.bat

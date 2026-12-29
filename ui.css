@@ -739,3 +739,30 @@ button:is([role="tab"],[data-baseweb="tab"]):has(strong) strong {
   .stTabs .stTabs [data-baseweb="tab-list"]{overflow-x:auto;flex-wrap:nowrap}
   .stTabs .stTabs [data-baseweb="tab"]{flex:none;max-width:70vw}
 }
+
+/* A readable, responsive risk score rather than a chart crammed into a narrow column. */
+.expense-risk-card{background:#f5f8fa;border:1px solid #cedce6;border-left:5px solid #087f78;border-radius:13px;padding:19px 20px;margin:2px 0 13px;min-width:0;overflow-wrap:anywhere}
+.expense-risk-card.review{border-left-color:#be821c;background:#fffaf0}
+.expense-risk-card.high{border-left-color:#b44050;background:#fff5f6}
+.risk-card-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;color:#162c43;font-size:calc(17px + var(--rf-font-step));font-weight:700}
+.risk-band-label{border:1px solid #a9d5cb;background:#e4f4ef;color:#075f5c;border-radius:8px;padding:5px 11px;font-size:calc(13px + var(--rf-font-step));font-weight:700;text-transform:none}
+.expense-risk-card.review .risk-band-label{background:#fff0ce;border-color:#e7c884;color:#815418}
+.expense-risk-card.high .risk-band-label{background:#fce3e7;border-color:#e4acb7;color:#a63446}
+.risk-card-number{font-variant-numeric:tabular-nums;font-size:clamp(44px,5vw,62px);line-height:1.17;font-weight:700;color:#162c43;margin:11px 0 17px}
+.risk-card-number span{font-size:calc(20px + var(--rf-font-step));color:#475c71;font-weight:400}
+.risk-score-track{position:relative;height:16px;border-radius:7px;background:linear-gradient(to right,#72c2aa 0%,#72c2aa 25%,#ebbd62 25%,#ebbd62 60%,#dc8997 60%,#dc8997 100%);border:1px solid #a9b8c4;margin:4px 4px 8px}
+.risk-score-track i{position:absolute;top:-5px;width:5px;height:24px;transform:translateX(-50%);background:#162c43;border-radius:3px;box-shadow:0 0 0 2px white}
+.risk-score-ranges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;font-size:calc(12px + var(--rf-font-step));color:#31475f;font-weight:700}
+.risk-score-ranges span:nth-child(2){text-align:center}.risk-score-ranges span:last-child{text-align:right}
+.expense-risk-card p{color:#162c43!important;font-size:calc(14px + var(--rf-font-step));line-height:1.55!important;margin:12px 0 3px}
+.expense-risk-card small{display:block;color:#475c71;font-size:calc(12px + var(--rf-font-step));line-height:1.5}
+.st-key-ledger_scope{border:1px solid #cbd7e1!important;border-radius:14px!important;background:white!important}
+.st-key-selected_trip_reconciliation{border:1px solid #cbd7e1!important;border-radius:14px!important}
+.settlement-equation{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;border:1px solid #cedde4;border-radius:12px;background:#f4f8fa;padding:14px;margin:8px 0}
+.settlement-equation>div{display:grid;gap:4px;min-width:0;padding:8px 10px;color:#31475f}
+.settlement-equation span{font-size:calc(13px + var(--rf-font-step));font-weight:700;color:#40556c}
+.settlement-equation b{font-size:clamp(18px,2.2vw,26px);color:#162c43;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.settlement-equation>strong{font-size:23px;color:#475c71}
+.settlement-equation .settlement-result{background:#e4f4ef;border:1px solid #c5e2d8;border-radius:9px}
+.settlement-result b{color:#075f5c}
+@media(max-width:700px){.settlement-equation{grid-template-columns:1fr;gap:4px}.settlement-equation>strong{text-align:center}.expense-risk-card{padding:16px 14px}}
