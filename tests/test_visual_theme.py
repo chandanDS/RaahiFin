@@ -21,7 +21,7 @@ class VisualThemeTests(unittest.TestCase):
     def test_offline_fonts_and_native_theme(self):
         self.assertTrue(THEME["server"]["enableStaticServing"])
         self.assertEqual(THEME["theme"]["font"],"Inter, sans-serif")
-        self.assertEqual(THEME["theme"]["baseFontSize"],17)
+        self.assertEqual(THEME["theme"]["baseFontSize"],16)
         faces=THEME["theme"]["fontFaces"]
         self.assertEqual({(f["weight"],f["style"]) for f in faces},{("400","normal"),("700","normal"),("400","italic"),("700","italic")})
         for f in faces:
@@ -31,11 +31,17 @@ class VisualThemeTests(unittest.TestCase):
         self.assertIn("SIL OPEN FONT LICENSE",(ROOT/"static/fonts/OFL.txt").read_text().upper())
 
     def test_type_scale_and_no_blur(self):
-        self.assertIn("--rf-font-step:1pt",CSS)
-        self.assertIn("--rf-min-readable:13px",CSS)
+        self.assertIn("--rf-font-step:0pt",CSS)
+        self.assertIn("--rf-min-readable:12px",CSS)
         self.assertIn("font-size:calc(16px + var(--rf-font-step))",CSS)
         self.assertNotRegex(CSS,r"\b(?:backdrop-filter|filter)\s*:\s*blur\(")
         self.assertGreater(CSS.count("+ var(--rf-font-step)"),170)
+        # Every explicitly sized text element participates in the shared
+        # scale or uses the one-point reduction for legacy fixed-size text.
+        for size in re.findall(r"font-size\s*:\s*([^;}]+)",CSS):
+            self.assertTrue("--rf-font-step" in size or "--rf-font-reduction" in size,size)
+        self.assertIn("--rf-font-reduction:1pt",CSS)
+
         stripped=re.sub(r"/\*.*?\*/","",CSS,flags=re.S)
         self.assertEqual(stripped.count("{"),stripped.count("}"))
         self.assertEqual(stripped.count("("),stripped.count(")"))
@@ -56,7 +62,11 @@ class VisualThemeTests(unittest.TestCase):
         for module in ("app.py","lending_portal.py"):
             s=(ROOT/module).read_text(encoding="utf-8")
             self.assertIn("row_height=40",s)
-            self.assertIn('family="Inter, Segoe UI, Arial, sans-serif",size=14.33',s)
+            self.assertIn('family="Inter, Segoe UI, Arial, sans-serif",size=13',s)
+            self.assertIn("tickfont=dict(size=12)",s)
+            self.assertNotIn("size=14.33",s)
+            self.assertNotIn("size=13.33",s)
+
 
     def test_nested_tab_selection_and_filter_scopes(self):
         app=(ROOT/"app.py").read_text(encoding="utf-8")

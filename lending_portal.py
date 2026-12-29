@@ -51,11 +51,11 @@ def portal_bar_chart(series,label,key):
     fig.update_layout(
         height=max(240,80+42*len(frame)),margin=dict(l=8,r=12,t=14,b=35),
         paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Inter, Segoe UI, Arial, sans-serif",size=14.33,color="#30434b"),
+        font=dict(family="Inter, Segoe UI, Arial, sans-serif",size=13,color="#30434b"),
         showlegend=False, bargap=.35
     )
-    fig.update_xaxes(gridcolor="#e3e9ea",automargin=True,tickfont=dict(size=13.33))
-    fig.update_yaxes(title=None,automargin=True,tickfont=dict(size=13.33),autorange="reversed")
+    fig.update_xaxes(gridcolor="#e3e9ea",automargin=True,tickfont=dict(size=12))
+    fig.update_yaxes(title=None,automargin=True,tickfont=dict(size=12),autorange="reversed")
     st.plotly_chart(fig,width="stretch",key=key,config={"displayModeBar":False,"responsive":True})
 
 def queue(account,frame,prefix):

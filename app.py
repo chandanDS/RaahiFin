@@ -78,10 +78,10 @@ def plot(fig,height=315,key=None):
     fig.update_layout(
         height=height+18,margin=dict(l=10,r=10,t=18,b=56 if len(fig.data)>1 or is_pie else 34),
         paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="#30434b",family="Inter, Segoe UI, Arial, sans-serif",size=14.33),
-        legend=dict(orientation="h",x=0,y=-.15,yanchor="top",font=dict(size=13.33)),
+        font=dict(color="#30434b",family="Inter, Segoe UI, Arial, sans-serif",size=13),
+        legend=dict(orientation="h",x=0,y=-.15,yanchor="top",font=dict(size=12)),
         hoverlabel=dict(bgcolor="#fff",bordercolor="#dce5ee",font_color=NAVY),
-        bargap=.38,uniformtext=dict(minsize=12,mode="hide")
+        bargap=.38,uniformtext=dict(minsize=11,mode="hide")
     )
     if is_pie:
         fig.update_traces(marker=dict(line=dict(color="#ffffff",width=2)),hovertemplate="%{label}<br>₹%{value:,.0f} · %{percent}<extra></extra>",selector=dict(type="pie"))
@@ -90,14 +90,14 @@ def plot(fig,height=315,key=None):
         fig.update_layout(margin=dict(l=20,r=20,t=24,b=12))
     else:
         horizontal=any(t.type=="bar" and t.orientation=="h" for t in fig.data)
-        fig.update_xaxes(showgrid=horizontal,gridcolor="#e3e9ea",zeroline=False,automargin=True,tickfont=dict(size=13.33))
-        fig.update_yaxes(showgrid=not horizontal,gridcolor="#e3e9ea",zeroline=False,automargin=True,tickfont=dict(size=13.33))
+        fig.update_xaxes(showgrid=horizontal,gridcolor="#e3e9ea",zeroline=False,automargin=True,tickfont=dict(size=12))
+        fig.update_yaxes(showgrid=not horizontal,gridcolor="#e3e9ea",zeroline=False,automargin=True,tickfont=dict(size=12))
         axis_labels={"amount":"Amount (₹)","spend":"Spend (₹)","risk":"Risk score / 100","cost_per_km":"Cost per km (₹)","category":"","route":"","kind":"","name":"","risk_band":"","count":"Requests"}
         for axis in (fig.layout.xaxis,fig.layout.yaxis):
             title=axis.title.text
             if title in axis_labels:axis.title.text=axis_labels[title]
             elif title and "_" in title:axis.title.text=title.replace("_"," ").capitalize()
-            axis.title.font=dict(size=13.33,color="#4b5c65")
+            axis.title.font=dict(size=12,color="#4b5c65")
         if hasattr(fig.layout,"xaxis") and fig.layout.xaxis.tickprefix=="₹":fig.update_xaxes(hoverformat=",.0f")
         if hasattr(fig.layout,"yaxis") and fig.layout.yaxis.tickprefix=="₹":fig.update_yaxes(hoverformat=",.0f")
     st.plotly_chart(fig,width="stretch",config={"displayModeBar":False,"responsive":True},key=key)
@@ -281,7 +281,7 @@ def overview():
         ee=expenses[expenses.trip_id.isin(active.id)].groupby("category",as_index=False).amount.sum()
         fig=px.pie(ee,names="category",values="amount",hole=.64,color_discrete_sequence=PALETTE)
         fig.update_traces(textposition="inside",textinfo="percent")
-        fig.add_annotation(text=f"<b>{money(ee.amount.sum())}</b><br><span style='font-size:12.33px'>recorded spend</span>",x=.5,y=.5,showarrow=False,font_size=19.33,font_color=NAVY)
+        fig.add_annotation(text=f"<b>{money(ee.amount.sum())}</b><br><span style='font-size:11px'>recorded spend</span>",x=.5,y=.5,showarrow=False,font_size=18,font_color=NAVY)
         plot(fig,335)
     with b,st.container(border=True):
         section("Funding utilization","Available funds and largest active trip allocations")
