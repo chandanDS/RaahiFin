@@ -962,11 +962,10 @@ h1,h2,h3{color:var(--ink);letter-spacing:-.018em}
 [data-testid="stButtonGroup"] button[role="radio"][aria-checked="true"] p{color:inherit!important;font-weight:700!important}
 
 /* Photographic brand treatment
-   A light wash over local, role-specific photography lends character to
-   the public introduction and signed-in banners, without placing imagery
-   behind charts, tables, forms, navigation or other dense data surfaces.
-   These are CSS backgrounds (decorative, not additional accessible content).
-   Each rule has a solid/gradient fallback if the asset does not load. */
+   Use the public hero photograph and a full-viewport, role-specific
+   photographic canvas for authenticated workspaces. The light wash keeps
+   standalone text legible. Data cards, forms and tab rails remain solid.
+   These are decorative CSS backgrounds with a neutral fallback. */
 
 /* The supplied photograph occupies the broad, tall right-hand pane.
    Keep the dashboard preview opaque and reserve a lighter area for copy.
@@ -1027,59 +1026,134 @@ h1,h2,h3{color:var(--ink);letter-spacing:-.018em}
 }
 
 
-/* Whitespace and opaque data surfaces stay the same across all four roles;
-   only the decorative imagery and complementary header wash are different. */
-.hero--owner {
-  --rf-hero-image:url("app/static/backgrounds/owner.jpg");
-  --rf-hero-tone:229,243,238;
-  --rf-hero-accent:#08796f;
-  --rf-hero-position:right 8%;
+/* Resolve the local photo from the actual authenticated role marker.
+   A role marker exists only in its signed-in workspace; no image leaks
+   onto the public landing page, sign-in screen or another user's role. */
+[data-testid="stAppViewContainer"]:has(.hero--owner) {
+  --rf-workspace-photo:url("app/static/backgrounds/owner.jpg");
+  --rf-workspace-tone:#e5f3ee;
+  --rf-workspace-accent:#08796f;
+  --rf-workspace-position:center 38%;
 }
-.hero--driver {
-  --rf-hero-image:url("app/static/backgrounds/driver.jpg");
-  --rf-hero-tone:231,244,237;
-  --rf-hero-accent:#17694e;
-  --rf-hero-position:right 22%;
+[data-testid="stAppViewContainer"]:has(.hero--driver) {
+  --rf-workspace-photo:url("app/static/backgrounds/driver.jpg");
+  --rf-workspace-tone:#e7f4ed;
+  --rf-workspace-accent:#17694e;
+  --rf-workspace-position:center 40%;
 }
-.hero--admin {
-  --rf-hero-image:url("app/static/backgrounds/admin.jpg");
-  --rf-hero-tone:230,239,247;
-  --rf-hero-accent:#326594;
-  --rf-hero-position:right 28%;
+[data-testid="stAppViewContainer"]:has(.hero--admin) {
+  --rf-workspace-photo:url("app/static/backgrounds/admin.jpg");
+  --rf-workspace-tone:#e6eff7;
+  --rf-workspace-accent:#326594;
+  --rf-workspace-position:center 43%;
 }
-.hero--lender {
-  --rf-hero-image:url("app/static/backgrounds/lender.jpg");
-  --rf-hero-tone:234,237,248;
-  --rf-hero-accent:#604582;
-  --rf-hero-position:right 25%;
+[data-testid="stAppViewContainer"]:has(.hero--lender) {
+  --rf-workspace-photo:url("app/static/backgrounds/lender.jpg");
+  --rf-workspace-tone:#eaedf8;
+  --rf-workspace-accent:#604582;
+  --rf-workspace-position:center 43%;
 }
-.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) {
-  min-height:clamp(155px,13vw,205px);
-  padding:24px clamp(23px,2.6vw,38px);
-  background-color:rgb(var(--rf-hero-tone));
+/* The photographic canvas stays visible across tabs and while scrolling.
+   Keep it on the app shell, not the title strip or an individual panel.
+   The soft wash is stronger at the left where most labels start. */
+[data-testid="stAppViewContainer"]:has(.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender)) {
+  --muted:#374d55;
+  background-color:#e9f0ee;
   background-image:
-    linear-gradient(100deg,#f9fcfb 0%,rgb(var(--rf-hero-tone)) 47%,rgba(var(--rf-hero-tone),.91) 55%,rgba(var(--rf-hero-tone),.60) 72%,rgba(var(--rf-hero-tone),.36) 100%),
-    var(--rf-hero-image);
-  background-size:100% 100%,clamp(520px,50%,720px) auto;
-  background-position:center,var(--rf-hero-position);
+    linear-gradient(110deg,rgba(246,250,249,.88) 0%,rgba(246,250,249,.82) 42%,rgba(246,250,249,.72) 100%),
+    var(--rf-workspace-photo);
+  background-size:cover,cover;
+  background-position:center,var(--rf-workspace-position);
   background-repeat:no-repeat;
-  border-left:4px solid var(--rf-hero-accent);
-  box-shadow:0 4px 15px #192a3210;
+  background-attachment:fixed,fixed;
 }
-.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-main {max-width:70%}
-.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-meta {align-self:flex-end}
+[data-testid="stAppViewContainer"]:has(.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender))
+  :is([data-testid="stMain"],[data-testid="stMainBlockContainer"]) {
+  background-color:transparent!important;
+  background-image:none!important;
+}
+/* Native financial data surfaces remain opaque, with no photo behind text
+   inside tables, metrics, controls, charts and forms. The photograph is
+   visible in the surrounding page, gaps, account row and headings. */
+[data-testid="stAppViewContainer"]:has(.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender))
+  :is([data-testid="stDataFrame"],[data-testid="stPlotlyChart"],[data-testid="stForm"],[data-testid="stMetric"]) {
+  background-color:#fff;
+  border-radius:10px;
+}
+[data-testid="stAppViewContainer"]:has(.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender))
+  :is([data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] p) {
+  color:#41565c!important;
+}
+/* A small horizontal brand strip gives back vertical space to the product. */
+.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) {
+  min-height:0;
+  padding:12px clamp(15px,1.5vw,24px);
+  gap:16px;
+  background:linear-gradient(108deg,#fff 0%,var(--rf-workspace-tone) 100%);
+  border-radius:12px;
+  border-left:4px solid var(--rf-workspace-accent);
+  box-shadow:0 2px 10px #192a3210;
+}
+.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-main {
+  display:grid;
+  grid-template-columns:max-content minmax(0,1fr);
+  column-gap:17px;
+  row-gap:2px;
+  align-items:center;
+  flex:1 1 auto;
+  min-width:0;
+}
+.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) h1 {
+  grid-column:1;
+  grid-row:1/span 3;
+  font-size:calc(clamp(24px,2.1vw,32px) + var(--rf-font-step));
+  line-height:1.16!important;
+  border-right:1px solid #bfd8d3;
+  padding-right:17px;
+  white-space:nowrap;
+}
+.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-main p {
+  grid-column:2;
+  margin:0!important;
+  line-height:1.3!important;
+  font-size:calc(13.2px + var(--rf-font-step));
+}
+.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-main .brand-slogan {
+  font-size:calc(12.4px + var(--rf-font-step));
+}
+.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-main .portal-description {
+  font-size:calc(12.2px + var(--rf-font-step));
+}
+.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-meta {
+  align-self:center;
+  gap:4px;
+  flex:0 0 auto;
+}
 .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-role {
-  background:#ffffffed;
+  background:#fff;
   border:1px solid #d3e2e1;
   color:#344b50;
-  border-radius:8px;
-  padding:5px 10px;
+  border-radius:7px;
+  padding:3px 8px;
   overflow-wrap:anywhere;
   max-width:100%;
 }
 .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-tag {
-  background:#fffffff5;
+  background:#fff;
+  padding:5px 9px;
   white-space:normal;
+}
+@media(max-width:950px) {
+  .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-main {
+    grid-template-columns:minmax(0,1fr);
+    row-gap:3px;
+  }
+  .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) h1 {
+    grid-column:1;grid-row:auto;
+    border-right:0;padding-right:0;white-space:normal;
+  }
+  .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-main p {grid-column:1}
+  .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-meta {max-width:42%}
 }
 
 /* Stack the introduction before the preview on compact screens.
@@ -1109,16 +1183,23 @@ h1,h2,h3{color:var(--ink);letter-spacing:-.018em}
   .st-key-public_landing .rf-public-hero h1,
   .st-key-public_landing .rf-public-hero .rf-hero-description,
   .st-key-public_landing .rf-public-hero .rf-hero-actions {max-width:none}
+  [data-testid="stAppViewContainer"]:has(.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender)) {
+    background-image:
+      linear-gradient(rgba(246,250,249,.82),rgba(246,250,249,.82)),
+      var(--rf-workspace-photo);
+    background-position:center,center;
+  }
   .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) {
     min-height:0;
-    padding:20px 17px;
-    background-image:
-      linear-gradient(100deg,#f9fcfbf5 0%,rgba(var(--rf-hero-tone),.95) 56%,rgba(var(--rf-hero-tone),.82) 100%),
-      var(--rf-hero-image);
-    background-size:100% 100%,cover;
+    padding:12px 14px;
   }
-  .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-main {max-width:100%}
-  .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-meta {align-self:flex-start}
+  .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-meta {
+    align-self:flex-start;
+    max-width:100%;
+    margin-top:8px;
+    gap:5px;
+  }
+
 }
 /* A wrapped mobile navigation needs room for the three-line brand lockup. */
 @media(max-width:520px) {
@@ -1127,16 +1208,10 @@ h1,h2,h3{color:var(--ink);letter-spacing:-.018em}
 }
 /* Printing the workspace does not waste ink on photographic backgrounds. */
 @media print {
+  [data-testid="stAppViewContainer"]:has(.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender)),
   .st-key-public_landing .rf-public-hero,
   .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) {
-    background-image:none;
-    background-color:#fff;
-  }
-}
-
-/* Keep the status pills off the portrait focal point on wide screens. */
-@media(min-width:1050px) {
-  .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-meta {
-    margin-right:clamp(205px,24vw,360px);
+    background-image:none!important;
+    background-color:#fff!important;
   }
 }

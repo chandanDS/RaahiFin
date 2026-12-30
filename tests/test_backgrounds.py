@@ -22,7 +22,7 @@ class BackgroundTests(unittest.TestCase):
         for role, selector in expected.items():
             self.assertEqual(workspace_hero_class(role), selector)
             name = selector.removeprefix("hero--")
-            rule = re.search(rf"\.{selector}\s*\{{([^}}]+)\}}", CSS).group(1)
+            rule = re.search(rf'\[data-testid="stAppViewContainer"\]:has\(\.{selector}\)\s*\{{([^}}]+)\}}', CSS).group(1)
             self.assertIn(f'url("app/static/backgrounds/{name}.jpg")', rule)
         self.assertEqual(workspace_hero_class("unsupported"), "")
         self.assertEqual(workspace_hero_class('"><script>'), "")
@@ -49,10 +49,18 @@ class BackgroundTests(unittest.TestCase):
         self.assertIn("background-size:100% 100%,cover", photo_rule)
         self.assertIn('url("app/static/backgrounds/landing.jpg")', photo_rule)
 
-    def test_only_public_hero_and_workspace_banners_use_photos(self):
+    def test_only_public_hero_and_signed_in_workspace_shell_use_photos(self):
         self.assertIn('.st-key-public_landing .rf-public-hero {', CSS)
         self.assertIn('url("app/static/backgrounds/landing.jpg")', CSS)
-        self.assertIn('.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender)', CSS)
+        shell = '[data-testid="stAppViewContainer"]:has(.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender))'
+        rule = re.search(re.escape(shell) + r"\s*\{([^}]+)\}", CSS).group(1)
+        self.assertIn("var(--rf-workspace-photo)", rule)
+        self.assertIn("background-attachment:fixed,fixed", rule)
+        self.assertIn("background-size:cover,cover", rule)
+        header = re.search(r"(?m)^\.hero:is\(\.hero--owner,\.hero--driver,\.hero--admin,\.hero--lender\)\s*\{([^}]+)\}", CSS).group(1)
+        self.assertIn("min-height:0", header)
+        self.assertNotIn("var(--rf-workspace-photo)", header)
+        self.assertIn("padding:12px", header)
         for module in ("app.py", "lending_portal.py"):
             source = (ROOT / module).read_text(encoding="utf-8")
             self.assertIn('class="hero {workspace_hero_class(role)}"', source)
