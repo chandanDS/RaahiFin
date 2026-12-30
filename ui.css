@@ -959,3 +959,141 @@ h1,h2,h3{color:var(--ink);letter-spacing:-.018em}
   background:var(--tab-tint)!important;border-color:var(--tab-border)!important;color:var(--tab-accent)!important;font-weight:700;
 }
 [data-testid="stButtonGroup"] button[role="radio"][aria-checked="true"] p{color:inherit!important;font-weight:700!important}
+
+/* Photographic brand treatment
+   A light wash over local, role-specific photography lends character to
+   the public introduction and signed-in banners, without placing imagery
+   behind charts, tables, forms, navigation or other dense data surfaces.
+   These are CSS backgrounds (decorative, not additional accessible content).
+   Each rule has a solid/gradient fallback if the asset does not load. */
+
+/* The supplied driver/truck photograph belongs to the public introduction.
+   The product preview remains on its own opaque surface. */
+.st-key-public_landing .rf-public-hero {
+  position:relative;
+  align-self:stretch;
+  min-width:0;
+  padding:clamp(22px,2.1vw,36px);
+  border:1px solid #cbded8;
+  border-radius:18px;
+  background-color:#f2f8f5;
+  background-image:
+    linear-gradient(180deg,rgba(248,252,250,.97) 0%,rgba(248,252,250,.92) 37%,rgba(244,250,247,.83) 65%,rgba(233,243,238,.36) 100%),
+    url("app/static/backgrounds/landing.jpg");
+  background-size:cover;
+  background-position:center,center 51%;
+  background-repeat:no-repeat;
+  box-shadow:0 5px 22px #1c4a3f0c;
+}
+.st-key-public_landing .rf-public-hero h1 {color:#192a32}
+.st-key-public_landing .rf-public-hero .rf-hero-description {color:#344b50}
+.st-key-public_landing .rf-public-hero .rf-hero-actions .rf-secondary-link {background:#fff}
+.st-key-public_landing .rf-window {box-shadow:0 8px 24px #173b3820}
+
+/* Whitespace and opaque data surfaces stay the same across all four roles;
+   only the decorative imagery and complementary header wash are different. */
+.hero--owner {
+  --rf-hero-image:url("app/static/backgrounds/owner.jpg");
+  --rf-hero-tone:229,243,238;
+  --rf-hero-accent:#08796f;
+  --rf-hero-position:right 8%;
+}
+.hero--driver {
+  --rf-hero-image:url("app/static/backgrounds/driver.jpg");
+  --rf-hero-tone:231,244,237;
+  --rf-hero-accent:#17694e;
+  --rf-hero-position:right 22%;
+}
+.hero--admin {
+  --rf-hero-image:url("app/static/backgrounds/admin.jpg");
+  --rf-hero-tone:230,239,247;
+  --rf-hero-accent:#326594;
+  --rf-hero-position:right 28%;
+}
+.hero--lender {
+  --rf-hero-image:url("app/static/backgrounds/lender.jpg");
+  --rf-hero-tone:234,237,248;
+  --rf-hero-accent:#604582;
+  --rf-hero-position:right 25%;
+}
+.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) {
+  min-height:clamp(155px,13vw,205px);
+  padding:24px clamp(23px,2.6vw,38px);
+  background-color:rgb(var(--rf-hero-tone));
+  background-image:
+    linear-gradient(100deg,#f9fcfb 0%,rgb(var(--rf-hero-tone)) 47%,rgba(var(--rf-hero-tone),.91) 55%,rgba(var(--rf-hero-tone),.60) 72%,rgba(var(--rf-hero-tone),.36) 100%),
+    var(--rf-hero-image);
+  background-size:100% 100%,clamp(520px,50%,720px) auto;
+  background-position:center,var(--rf-hero-position);
+  background-repeat:no-repeat;
+  border-left:4px solid var(--rf-hero-accent);
+  box-shadow:0 4px 15px #192a3210;
+}
+.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-main {max-width:70%}
+.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-meta {align-self:flex-end}
+.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-role {
+  background:#ffffffed;
+  border:1px solid #d3e2e1;
+  color:#344b50;
+  border-radius:8px;
+  padding:5px 10px;
+  overflow-wrap:anywhere;
+  max-width:100%;
+}
+.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-tag {
+  background:#fffffff5;
+  white-space:normal;
+}
+
+/* On smaller screens preserve text contrast, reduce the crop and keep the
+   public introduction and showcase stacked. Status chips remain opaque. */
+@media(max-width:1100px) {
+  .st-key-public_landing .rf-public-hero {
+    background-image:
+      linear-gradient(100deg,#f9fcfbf5 0%,#f9fcfbe8 45%,#f3f9f6a8 78%,#f3f9f680 100%),
+      url("app/static/backgrounds/landing.jpg");
+    background-size:100% 100%,auto 155%;
+    background-position:center,right 50%;
+    min-height:0;
+  }
+}
+@media(max-width:700px) {
+  .st-key-public_landing .rf-public-hero {
+    padding:22px 19px;
+    background-image:
+      linear-gradient(130deg,#f9fcfbf7 0%,#f9fcfbe8 58%,#edf6f0dc 100%),
+      url("app/static/backgrounds/landing.jpg");
+    background-size:cover;
+    background-position:center,center 48%;
+  }
+  .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) {
+    min-height:0;
+    padding:20px 17px;
+    background-image:
+      linear-gradient(100deg,#f9fcfbf5 0%,rgba(var(--rf-hero-tone),.95) 56%,rgba(var(--rf-hero-tone),.82) 100%),
+      var(--rf-hero-image);
+    background-size:100% 100%,cover;
+  }
+  .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-main {max-width:100%}
+  .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-meta {align-self:flex-start}
+}
+/* A wrapped mobile navigation needs room for the three-line brand lockup. */
+@media(max-width:520px) {
+  .st-key-public_nav [data-testid="stHorizontalBlock"] {row-gap:12px!important}
+  .st-key-public_nav [data-testid="stColumn"]:nth-child(1) {min-height:76px;padding-bottom:12px}
+}
+/* Printing the workspace does not waste ink on photographic backgrounds. */
+@media print {
+  .st-key-public_landing .rf-public-hero,
+  .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) {
+    background-image:none;
+    background-color:#fff;
+  }
+}
+
+/* Keep the status pills off the portrait focal point on wide screens. */
+@media(min-width:1050px) {
+  .hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender) .hero-meta {
+    margin-right:clamp(205px,24vw,360px);
+  }
+}

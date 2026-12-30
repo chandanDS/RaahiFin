@@ -211,7 +211,15 @@ class UIFlowTest(unittest.TestCase):
                 self.assertTrue(any(t.label=="Team accounts" for t in at.tabs))
                 allowed=set(db.trips_df("FO-002").id)
                 for f in at.dataframe:
-                    if "trip_id" in f.value:self.assertTrue(set(f.value.trip_id).issubset(allowed))
+                    if "trip_id" in f.value:
+                        rows=f.value
+                        # The owner's own workspace initialization is intentionally
+                        # shown in the audit trail even though it has no trip ID.
+                        # All actual trip references must still belong to this owner.
+                        if "link_status" in rows:
+                            workspace=rows.trip_id.eq("") & rows.link_status.eq("Workspace event")
+                            rows=rows.loc[~workspace]
+                        self.assertTrue(set(rows.trip_id).issubset(allowed))
                 self.logout(at);self.login(at,"admin.raahifin")
                 self.assertEqual([t.label.strip("*") for t in at.tabs],["Enquiry Routing","Lender Onboarding","Portfolio Monitor","Commercial Model"])
                 self.logout(at);self.login(at,"lender.setu")

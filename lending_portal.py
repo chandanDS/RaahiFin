@@ -5,7 +5,7 @@ import plotly.express as px
 import streamlit as st
 import lending as lf
 from proofs import EXTENSIONS
-from branding import NAME, DESCRIPTION_HTML, SLOGAN_HTML
+from branding import NAME, DESCRIPTION_HTML, SLOGAN_HTML, workspace_hero_class
 
 def esc(v):return html.escape(str(v))
 def money(v):
@@ -346,7 +346,7 @@ def render_portal(account):
     with x:st.markdown(f'<div class="top-account"><div class="top-logo">RF</div><div><b>{esc(institution)}</b><span>{esc(account["display_name"])} · {esc(user)}</span></div><div class="top-role">{esc(role)}</div></div>',unsafe_allow_html=True)
     with y:
         if st.button("Log out",key="portal_logout",width="stretch"):st.session_state.clear();st.rerun()
-    st.markdown(f'<div class="hero"><div class="hero-main"><h1>{esc(brand)}</h1><p>{DESCRIPTION_HTML}</p><p class="brand-slogan">{SLOGAN_HTML}</p><p class="portal-description">{esc(portal_description)}</p></div><div class="hero-meta"><span class="hero-tag"><span class="dot"></span> Simulation only</span><span class="hero-role">{esc(institution)}</span></div></div>',unsafe_allow_html=True)
+    st.markdown(f'<div class="hero {workspace_hero_class(role)}"><div class="hero-main"><h1>{esc(brand)}</h1><p>{DESCRIPTION_HTML}</p><p class="brand-slogan">{SLOGAN_HTML}</p><p class="portal-description">{esc(portal_description)}</p></div><div class="hero-meta"><span class="hero-tag"><span class="dot"></span> Simulation only</span><span class="hero-role">{esc(institution)}</span></div></div>',unsafe_allow_html=True)
     flash()
     if role=="Lender" and (lender_profile.empty or lender_profile.iloc[0].status=="Pending review"):
         st.warning("Partner onboarding is pending. OurAdmin must activate your institution before you can see enquiries.")

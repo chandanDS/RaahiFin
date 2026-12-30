@@ -16,7 +16,7 @@ import lending as lf
 from lending_portal import render_portal, owner_pipeline
 from proofs import EXTENSIONS
 from landing import render_landing
-from branding import DESCRIPTION, DESCRIPTION_HTML, SLOGAN_HTML, PAGE_TITLE
+from branding import DESCRIPTION, DESCRIPTION_HTML, SLOGAN_HTML, PAGE_TITLE, workspace_hero_class
 
 st.set_page_config(page_title=PAGE_TITLE,page_icon="🚚",layout="wide",initial_sidebar_state="collapsed")
 # Keep the visual system separate from the transaction and intelligence modules.
@@ -166,12 +166,15 @@ def open_auth(mode):
     # is ready on the very first authentication screen.
     st.session_state["public_page"]="auth"
     st.session_state["auth_entry_mode"]=mode
+    # Explicitly reset a retained keyed selection when re-entering auth.
+    st.session_state["auth_mode"]=mode
 
 
 def return_home():
     st.session_state["public_page"]="home"
     st.session_state.pop("signed_in_user",None)
     st.session_state.pop("auth_entry_mode",None)
+    st.session_state.pop("auth_mode",None)
 
 
 def login_page():
@@ -183,7 +186,7 @@ def login_page():
             st.markdown(f"""
             <div class="auth-brand"><div class="auth-mark">RF</div><div><h1 class="auth-name">RaahiFin</h1><p class="auth-tagline">{DESCRIPTION_HTML}</p><p class="brand-slogan">{SLOGAN_HTML}</p></div></div>
             """,unsafe_allow_html=True)
-            mode=st.segmented_control("Account",["Login","Create account"],default=st.session_state.get("auth_entry_mode","Login"),key="auth_mode",label_visibility="collapsed",width="stretch") or "Login"
+            mode=st.segmented_control("Account",["Login","Create account"],default=st.session_state.get("auth_entry_mode","Login") if "auth_mode" not in st.session_state else None,key="auth_mode",label_visibility="collapsed",width="stretch") or "Login"
             if mode=="Create account":
                 st.markdown('<div class="auth-heading"><h2>Create your account</h2><p>Set up your transport business workspace.</p></div>',unsafe_allow_html=True)
                 with st.form("create_account",border=False):
@@ -260,7 +263,7 @@ with head:
 with logout:
     if st.button("Log out",key="logout",width="stretch"):
         st.session_state.clear();st.rerun()
-st.markdown(f'<div class="hero"><div class="hero-main"><h1>RaahiFin</h1><p>{esc(hero_subtitle)}</p><p class="brand-slogan">{SLOGAN_HTML}</p></div><div class="hero-meta"><span class="hero-tag"><span class="dot"></span> Simulation mode · Illustrative data</span><span class="hero-role">{esc(role)} · {esc(owner_id)}</span></div></div>',unsafe_allow_html=True)
+st.markdown(f'<div class="hero {workspace_hero_class(role)}"><div class="hero-main"><h1>RaahiFin</h1><p>{esc(hero_subtitle)}</p><p class="brand-slogan">{SLOGAN_HTML}</p></div><div class="hero-meta"><span class="hero-tag"><span class="dot"></span> Simulation mode · Illustrative data</span><span class="hero-role">{esc(role)} · {esc(owner_id)}</span></div></div>',unsafe_allow_html=True)
 if role=="Driver" and not my_active.empty:
     driver_trip_id=st.selectbox("My active trip",my_active.id.tolist(),format_func=lambda x:tmap[x],key="my_active_trip")
 if "flash" in st.session_state: st.success(st.session_state.pop("flash"))

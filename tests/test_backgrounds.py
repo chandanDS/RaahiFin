@@ -1,0 +1,56 @@
+"""Role-specific photographic backgrounds: local assets and safe role scoping."""
+import re
+import unittest
+from pathlib import Path
+from PIL import Image
+
+from branding import WORKSPACE_HERO_CLASSES, workspace_hero_class
+
+ROOT = Path(__file__).resolve().parents[1]
+CSS = (ROOT / "ui.css").read_text(encoding="utf-8")
+
+
+class BackgroundTests(unittest.TestCase):
+    def test_known_roles_match_one_static_background_each(self):
+        expected = {
+            "Transport Owner": "hero--owner",
+            "Driver": "hero--driver",
+            "OurAdmin": "hero--admin",
+            "Lender": "hero--lender",
+        }
+        self.assertEqual(WORKSPACE_HERO_CLASSES, expected)
+        for role, selector in expected.items():
+            self.assertEqual(workspace_hero_class(role), selector)
+            name = selector.removeprefix("hero--")
+            rule = re.search(rf"\.{selector}\s*\{{([^}}]+)\}}", CSS).group(1)
+            self.assertIn(f'url("app/static/backgrounds/{name}.jpg")', rule)
+        self.assertEqual(workspace_hero_class("unsupported"), "")
+        self.assertEqual(workspace_hero_class('"><script>'), "")
+
+    def test_all_five_assets_are_independent_and_optimized(self):
+        files = [ROOT / "static" / "backgrounds" / f"{name}.jpg"
+                 for name in ("landing", "owner", "driver", "admin", "lender")]
+        self.assertEqual(len({f.read_bytes() for f in files}), 5)
+        for file in files:
+            with Image.open(file) as image:
+                self.assertEqual(image.format, "JPEG")
+                self.assertGreaterEqual(image.width, 1000)
+                image.verify()
+            self.assertLess(file.stat().st_size, 600_000)
+
+    def test_only_public_hero_and_workspace_banners_use_photos(self):
+        self.assertIn('.st-key-public_landing .rf-public-hero {', CSS)
+        self.assertIn('url("app/static/backgrounds/landing.jpg")', CSS)
+        self.assertIn('.hero:is(.hero--owner,.hero--driver,.hero--admin,.hero--lender)', CSS)
+        for module in ("app.py", "lending_portal.py"):
+            source = (ROOT / module).read_text(encoding="utf-8")
+            self.assertIn('class="hero {workspace_hero_class(role)}"', source)
+        photo_css = CSS.split("/* Photographic brand treatment", 1)[1]
+        self.assertNotIn("http://", photo_css)
+        self.assertNotIn("https://", photo_css)
+        self.assertIn("@media(max-width:700px)", photo_css)
+        self.assertIn("@media print", photo_css)
+
+
+if __name__ == "__main__":
+    unittest.main()
