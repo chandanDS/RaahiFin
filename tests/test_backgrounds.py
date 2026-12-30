@@ -38,6 +38,17 @@ class BackgroundTests(unittest.TestCase):
                 image.verify()
             self.assertLess(file.stat().st_size, 600_000)
 
+    def test_wide_landing_photo_is_right_aligned_and_responsive(self):
+        layout = re.search(r"(?m)^\.rf-hero-layout\s*\{([^}]+)\}", CSS).group(1)
+        self.assertIn('grid-template-areas:"showcase intro"', layout)
+        self.assertIn('grid-template-areas:"intro" "showcase"', CSS)
+        self.assertIn(".rf-showcase{grid-area:showcase;", CSS)
+        self.assertIn(".rf-public-hero{grid-area:intro;", CSS)
+        photo_rule = re.search(r"(?m)^\.st-key-public_landing \.rf-public-hero \{([^}]+)\}", CSS).group(1)
+        self.assertIn("min-height:clamp(610px,76svh,820px)", photo_rule)
+        self.assertIn("background-size:100% 100%,cover", photo_rule)
+        self.assertIn('url("app/static/backgrounds/landing.jpg")', photo_rule)
+
     def test_only_public_hero_and_workspace_banners_use_photos(self):
         self.assertIn('.st-key-public_landing .rf-public-hero {', CSS)
         self.assertIn('url("app/static/backgrounds/landing.jpg")', CSS)
